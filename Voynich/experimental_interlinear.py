@@ -1,0 +1,229 @@
+#!/usr/bin/env python3
+"""Experimental, deterministic EVA segmentation with explicitly speculative glosses."""
+
+import json
+import re
+from collections import Counter
+from typing import Dict, List, Optional, Tuple
+
+
+CFG_PATTERN = re.compile(
+    r"^(?P<prefix>qo|o|y|d|a|s)?"
+    r"(?P<mantle>sh|ch)?"
+    r"(?P<gallows>cph|cfh|ckh|cth|f|p|k|t)?"
+    r"(?P<core>shedy|chedy|shol|chol|dain|aiin|ol|ar|or|al|ach|eey|eeo|eo|ea|oa|ia|a|e|o)"
+    r"(?P<tally>iii|ii|i)?"
+    r"(?P<suffix>dy|ary|aiin|am|ol|or|r|d|s|y|n)?$"
+)
+
+MODE_A = "MODE_A"
+MODE_B = "MODE_B"
+HYBRID_TRANSITION = "HYBRID_TRANSITION"
+UNKNOWN = "UNKNOWN"
+
+LEXICON_MODE_A = {
+    "f": "[SEAL:fiat]", "p": "[STAGE:pars]", "k": "[ALL:kol]", "t": "[AXIS:tav]",
+    "cph": "[EMB-STAGE]", "cfh": "[EMB-SEAL]", "ckh": "[EMB-ALL:kol]", "cth": "[EMB-AXIS:tav]",
+    "sh": "[MANTLE:sh]", "ch": "[MANTLE:ch]",
+    "qo": "[QUAD:4°]", "o": "[COORD:ordo]", "y": "[STATE:9]", "d": "[SOURCE:8]",
+    "a": "[DEG:a]", "s": "[MARK:s]",
+    "shol": "[STATIC:kol]", "chol": "[STATIC:kol]", "dain": "[MEASURE:din]",
+    "aiin": "[STATIC-COORD:9]", "ol": "[UNINTERPRETED:ol]",
+    "ar": "[VEC:ad]", "or": "[LIGHT:or]", "al": "[VEC:to]",
+    "i": "[TALLY:1]", "ii": "[TALLY:2]", "iii": "[TALLY:3]",
+    "dy": "[OCTAVE:89]", "y_suf": "[COMPLETE:9]",
+}
+
+LEXICON_MODE_B = {
+    "f": "[SEAL:finis]", "p": "[STEP:per]", "k": "[WITH:cum]", "t": "[CROSS:trans]",
+    "cph": "[EMB-STEP]", "cfh": "[EMB-FINIS]", "ckh": "[EMB-WITH]", "cth": "[EMB-TRANS]",
+    "sh": "[FLOW-MANTLE:sh]", "ch": "[FLOW-MANTLE:ch]",
+    "qo": "[HARMONIZE:quo]", "o": "[SPHERE:orbis]", "y": "[FLOW-STATE:ur]", "d": "[FROM:de]",
+    "a": "[DEG:a]", "s": "[MARK:s]",
+    "shedy": "[FLOW:sol-dat]", "chedy": "[YIELD:cedit]", "dain": "[NEXT:deinde]",
+    "aiin": "[CYCLE:9]", "ol": "[UNINTERPRETED:ol]",
+    "ar": "[VEC:ad]", "or": "[SPHERE:or]", "al": "[VEC:ad]",
+    "i": "[PROG:1]", "ii": "[PROG:2]", "iii": "[PROG:3]",
+    "dy": "[GIVES:dat/89]", "y_suf": "[PASSIVE:ur]",
+}
+
+_TOKEN_SEPARATORS = re.compile(r"[.\s,=+-]+")
+_SLOT_LABELS = {
+    "prefix": "P",
+    "mantle": "M",
+    "gallows": "G",
+    "core": "C",
+    "tally": "T",
+    "suffix": "S",
+}
+_SLOT_OPTIONS = (
+    ("prefix", ("qo", "o", "y", "d", "a", "s")),
+    ("mantle", ("sh", "ch")),
+    ("gallows", ("cph", "cfh", "ckh", "cth", "f", "p", "k", "t")),
+    ("core", ("shedy", "chedy", "shol", "chol", "dain", "aiin", "ol",
+              "ar", "or", "al", "ach", "eey", "eeo", "eo", "ea", "oa",
+              "ia", "a", "e", "o")),
+    ("tally", ("iii", "ii", "i")),
+    ("suffix", ("dy", "ary", "aiin", "am", "ol", "or", "r", "d", "s", "y", "n")),
+)
+
+
+def _tokenize_eva(eva_text: str) -> List[str]:
+    tokens = []
+    for line in eva_text.splitlines():
+        if line.strip().startswith("#"):
+            continue
+        for token in _TOKEN_SEPARATORS.split(line.strip()):
+            if not token:
+                continue
+            if not re.fullmatch(r"[a-zA-Z]+", token):
+                raise ValueError(
+                    f"unsupported characters in EVA token {token!r}; "
+                    "preprocess annotations or IVTFF markup before parsing"
+                )
+            tokens.append(token.lower())
+    return tokens
+
+
+def is_valid_cfg_match(match: Optional[re.Match]) -> bool:
+    """A complete match is valid only when its required core slot is present."""
+    return bool(
+        match
+        and match.end() == len(match.string)
+        and match.group("core")
+    )
+
+
+def _segment_token(token: str) -> Optional[Dict[str, Optional[str]]]:
+    candidates = []
+
+    def visit(slot_index: int, offset: int, slots: Dict[str, Optional[str]]) -> None:
+        if slot_index == len(_SLOT_OPTIONS):
+            if offset == len(token):
+                core = slots["core"]
+                occupied_optional_slots = sum(
+                    bool(slots[name])
+                    for name, _ in _SLOT_OPTIONS
+                    if name != "core"
+                )
+                candidates.append((len(core or ""), -occupied_optional_slots, slots.copy()))
+            return
+
+        slot_name, options = _SLOT_OPTIONS[slot_index]
+        choices = options if slot_name == "core" else (None,) + options
+        for value in choices:
+            if value is None:
+                slots[slot_name] = None
+                visit(slot_index + 1, offset, slots)
+            elif token.startswith(value, offset):
+                slots[slot_name] = value
+                visit(slot_index + 1, offset + len(value), slots)
+        slots.pop(slot_name, None)
+
+    visit(0, 0, {})
+    if not candidates:
+        return None
+
+    # Prefer the longest core, then the parse using the fewest optional slots.
+    # Remaining ties use the fixed order in _SLOT_OPTIONS.
+    _, _, selected = max(
+        enumerate(candidates),
+        key=lambda item: (item[1][0], item[1][1], -item[0]),
+    )[1]
+    return selected
+
+
+def classify_folio_mode(tokens: List[str]) -> Tuple[str, float, float]:
+    """Apply the documented P_-dy and P_qo- thresholds to normalized tokens."""
+    if not tokens:
+        return UNKNOWN, 0.0, 0.0
+    dy_pct = 100.0 * sum(token.endswith("dy") for token in tokens) / len(tokens)
+    qo_pct = 100.0 * sum(token.startswith("qo") for token in tokens) / len(tokens)
+    if dy_pct < 5.0 and qo_pct < 3.0:
+        mode = MODE_A
+    elif dy_pct >= 12.0 and qo_pct >= 8.0:
+        mode = MODE_B
+    else:
+        mode = HYBRID_TRANSITION
+    return mode, dy_pct, qo_pct
+
+
+def parse_folio(eva_text: str, force_mode: Optional[str] = None) -> Dict[str, object]:
+    """Return tiers 1–3; tier-3 glosses are hypotheses, never a translation."""
+    if force_mode is not None and force_mode not in (MODE_A, MODE_B):
+        raise ValueError("force_mode must be MODE_A, MODE_B, or None")
+
+    tokens = _tokenize_eva(eva_text)
+    detected_mode, dy_pct, qo_pct = classify_folio_mode(tokens)
+    active_mode = force_mode or detected_mode
+    lexicon = {
+        MODE_A: LEXICON_MODE_A,
+        MODE_B: LEXICON_MODE_B,
+    }.get(active_mode)
+
+    parsed_output = []
+    outliers = []
+    for token in tokens:
+        slots = _segment_token(token)
+        if slots is None:
+            outliers.append(token)
+            parsed_output.append({
+                "tier1_eva": token,
+                "tier2_cfg": "UNMAPPED_OUTLIER",
+                "tier3_gloss": None,
+                "tier3_gloss_status": "NOT_ASSIGNED",
+            })
+            continue
+
+        tier2_parts = [
+            f"{_SLOT_LABELS[name]}:{value}"
+            for name, value in slots.items()
+            if value
+        ]
+        if lexicon is None:
+            tier3_gloss = None
+            gloss_status = "NOT_ASSIGNED_FOR_MODE"
+        else:
+            gloss_parts = []
+            for slot_name, value in slots.items():
+                if value:
+                    lookup_key = "y_suf" if slot_name == "suffix" and value == "y" else value
+                    gloss_parts.append(
+                        lexicon.get(lookup_key, f"[UNMAPPED_SLOT:{value}]")
+                    )
+            tier3_gloss = "-".join(gloss_parts)
+            gloss_status = "SPECULATIVE"
+
+        parsed_output.append({
+            "tier1_eva": token,
+            "tier2_cfg": "-".join(tier2_parts),
+            "tier3_gloss": tier3_gloss,
+            "tier3_gloss_status": gloss_status,
+        })
+
+    coverage = (
+        100.0 * (len(tokens) - len(outliers)) / len(tokens)
+        if tokens else 0.0
+    )
+    return {
+        "mode": active_mode,
+        "detected_mode": detected_mode,
+        "mode_forced": force_mode is not None,
+        "metrics": {
+            "token_count": len(tokens),
+            "dy_pct": round(dy_pct, 2),
+            "qo_pct": round(qo_pct, 2),
+            "cfg_coverage_pct": round(coverage, 2),
+        },
+        "outlier_count": len(outliers),
+        "outliers": dict(Counter(outliers)),
+        "interlinear": parsed_output,
+        "tier4_interpretation": None,
+    }
+
+
+if __name__ == "__main__":
+    SAMPLE_F33R = (
+        "pcheol cthor cphol cheody qokchdy dain cthor s dain ctheey"
+    )
+    print(json.dumps(parse_folio(SAMPLE_F33R), indent=2))
