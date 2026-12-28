@@ -85,6 +85,20 @@ IVTFF input uses the shared strict transcriber selector; a missing transcriber
 or folio is reported as an error instead of falling back to other variants.
 `--transcriber` is accepted only for IVTFF input.
 
+The default JSON output includes token-by-token segmentation. For compact
+per-folio metrics, select CSV or JSON Lines; when no `--folio` is specified,
+these formats emit one summary record for each folio of the selected
+transcriber:
+
+```bash
+python3 Voynich/experimental_interlinear.py --input ZL3b-n.txt --transcriber H --format csv
+python3 Voynich/experimental_interlinear.py --input ZL3b-n.txt --transcriber H --format jsonl
+```
+
+Summary records contain folio/transcriber, detected and active modes, token
+count, suffix/prefix rates, CFG coverage, and outlier counts. CSV serializes
+the outlier-frequency map as a JSON string.
+
 The API is `parse_folio(eva_text, force_mode=None)`. It accepts plain
 alphabetic EVA tokens separated by whitespace or `. , = + -`; it rejects
 annotations and other unrecognized characters rather than silently deleting

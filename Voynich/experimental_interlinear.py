@@ -2,8 +2,10 @@
 """Experimental, deterministic EVA segmentation with explicitly speculative glosses."""
 
 import argparse
+import csv
 import json
 import re
+import sys
 from collections import Counter
 from typing import Dict, List, Optional, Tuple
 
@@ -229,11 +231,11 @@ def _select_input_text(
     input_text: str,
     transcriber: str,
     folio: Optional[str],
-) -> str:
+) -> Tuple[str, Optional[Dict[str, List[str]]]]:
     if not has_ivtff_records(input_text):
         if folio:
             raise ValueError("--folio can only be used with an IVTFF input file")
-        return input_text
+        return input_text, None
 
     folios = parse_ivtff(input_text, transcriber=transcriber)
     if folio:
@@ -241,8 +243,57 @@ def _select_input_text(
             raise ValueError(
                 f"folio {folio!r} has no records for transcriber {transcriber!r}"
             )
-        return " ".join(folios[folio])
-    return " ".join(token for tokens in folios.values() for token in tokens)
+        return " ".join(folios[folio]), folios
+    return " ".join(token for tokens in folios.values() for token in tokens), folios
+
+
+_SUMMARY_FIELDS = (
+    "folio",
+    "transcriber",
+    "mode",
+    "detected_mode",
+    "mode_forced",
+    "token_count",
+    "dy_pct",
+    "qo_pct",
+    "cfg_coverage_pct",
+    "outlier_count",
+    "outliers",
+)
+
+
+def _summary_record(
+    result: Dict[str, object],
+    folio: str = "",
+    transcriber: str = "",
+) -> Dict[str, object]:
+    metrics = result["metrics"]
+    return {
+        "folio": folio,
+        "transcriber": transcriber,
+        "mode": result["mode"],
+        "detected_mode": result["detected_mode"],
+        "mode_forced": result["mode_forced"],
+        "token_count": metrics["token_count"],
+        "dy_pct": metrics["dy_pct"],
+        "qo_pct": metrics["qo_pct"],
+        "cfg_coverage_pct": metrics["cfg_coverage_pct"],
+        "outlier_count": result["outlier_count"],
+        "outliers": result["outliers"],
+    }
+
+
+def _write_summaries(records: List[Dict[str, object]], output_format: str) -> None:
+    if output_format == "jsonl":
+        for record in records:
+            print(json.dumps(record, sort_keys=True))
+    else:
+        writer = csv.DictWriter(sys.stdout, fieldnames=_SUMMARY_FIELDS, lineterminator="\n")
+        writer.writeheader()
+        for record in records:
+            csv_record = dict(record)
+            csv_record["outliers"] = json.dumps(record["outliers"], sort_keys=True)
+            writer.writerow(csv_record)
 
 
 def main() -> None:
@@ -267,6 +318,13 @@ def main() -> None:
         choices=(MODE_A, MODE_B),
         help="Explicitly force the speculative Tier 3 mode lexicon.",
     )
+    parser.add_argument(
+        "--format",
+        dest="output_format",
+        choices=("json", "jsonl", "csv"),
+        default="json",
+        help="Output format: full interlinear JSON (default), or summary JSONL/CSV.",
+    )
     args = parser.parse_args()
 
     if args.text is not None and args.input is not None:
@@ -274,6 +332,8 @@ def main() -> None:
     if args.folio and args.input is None:
         parser.error("--folio requires an --input file")
 
+    corpus_folios = None
+    input_transcriber = ""
     if args.input is not None:
         try:
             with open(args.input, "r", encoding="utf-8") as corpus:
@@ -284,13 +344,15 @@ def main() -> None:
         if args.transcriber is not None and not is_ivtff_input:
             parser.error("--transcriber requires an IVTFF input file")
         try:
-            eva_text = _select_input_text(
+            eva_text, corpus_folios = _select_input_text(
                 corpus_text,
                 transcriber=args.transcriber or "H",
                 folio=args.folio,
             )
         except ValueError as exc:
             parser.error(str(exc))
+        if is_ivtff_input:
+            input_transcriber = args.transcriber or "H"
     elif args.text is not None:
         if args.transcriber is not None:
             parser.error("--transcriber requires an IVTFF --input file")
@@ -300,11 +362,40 @@ def main() -> None:
             parser.error("--transcriber requires an IVTFF --input file")
         eva_text = "pcheol cthor cphol cheody qokchdy dain cthor s dain ctheey"
 
+    if args.output_format == "json":
+        try:
+            result = parse_folio(eva_text, force_mode=args.force_mode)
+        except ValueError as exc:
+            parser.error(str(exc))
+        print(json.dumps(result, indent=2))
+        return
+
     try:
-        result = parse_folio(eva_text, force_mode=args.force_mode)
+        if corpus_folios is None:
+            records = [
+                _summary_record(
+                    parse_folio(eva_text, force_mode=args.force_mode),
+                    folio=args.folio or "",
+                    transcriber=input_transcriber,
+                )
+            ]
+        else:
+            selected_folios = (
+                {args.folio: corpus_folios[args.folio]}
+                if args.folio
+                else corpus_folios
+            )
+            records = [
+                _summary_record(
+                    parse_folio(" ".join(tokens), force_mode=args.force_mode),
+                    folio=folio,
+                    transcriber=input_transcriber,
+                )
+                for folio, tokens in selected_folios.items()
+            ]
     except ValueError as exc:
         parser.error(str(exc))
-    print(json.dumps(result, indent=2))
+    _write_summaries(records, args.output_format)
 
 
 if __name__ == "__main__":
