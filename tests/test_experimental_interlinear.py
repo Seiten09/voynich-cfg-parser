@@ -1,4 +1,6 @@
+import csv
 import json
+import io
 import os
 import subprocess
 import sys
@@ -220,6 +222,55 @@ class ExperimentalInterlinearTests(unittest.TestCase):
             )
         self.assertEqual(completed.returncode, 2)
         self.assertIn("folio 'f2r' has no records", completed.stderr)
+
+    def test_csv_batch_output_has_one_row_per_selected_folio(self):
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as corpus:
+            corpus.write(
+                "<f1r.1;H>qokedy.ar\n"
+                "<f1r.1;C>cphol\n"
+                "<f1v.1;H>cthor\n"
+            )
+            corpus.flush()
+            completed = subprocess.run(
+                [
+                    sys.executable,
+                    os.path.join(PROJECT_ROOT, "Voynich", "experimental_interlinear.py"),
+                    "--input",
+                    corpus.name,
+                    "--format",
+                    "csv",
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+        rows = list(csv.DictReader(io.StringIO(completed.stdout)))
+        self.assertEqual([row["folio"] for row in rows], ["f1r", "f1v"])
+        self.assertEqual([row["transcriber"] for row in rows], ["H", "H"])
+        self.assertEqual([int(row["token_count"]) for row in rows], [2, 1])
+        self.assertEqual([row["mode"] for row in rows], [MODE_B, MODE_A])
+        self.assertEqual(json.loads(rows[0]["outliers"]), {})
+
+    def test_jsonl_batch_output_has_one_json_object_per_folio(self):
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as corpus:
+            corpus.write("<f1r.1;H>qokedy\n<f1v.1;H>cthor\n")
+            corpus.flush()
+            completed = subprocess.run(
+                [
+                    sys.executable,
+                    os.path.join(PROJECT_ROOT, "Voynich", "experimental_interlinear.py"),
+                    "--input",
+                    corpus.name,
+                    "--format",
+                    "jsonl",
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+        rows = [json.loads(line) for line in completed.stdout.splitlines()]
+        self.assertEqual([row["folio"] for row in rows], ["f1r", "f1v"])
+        self.assertEqual([row["token_count"] for row in rows], [1, 1])
 
 
 if __name__ == "__main__":
