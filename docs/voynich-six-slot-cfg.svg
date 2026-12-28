@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 270" width="820" height="270" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" role="img" aria-labelledby="title description">
+  <title id="title">Voynich Six-Slot CFG Word Anatomy</title>
+  <desc id="description">Slot breakdown for qokedy and sholdy. Core slot 4 is required for valid classification.</desc>
+  <rect width="820" height="270" rx="12" fill="#0f172a"/>
+
+  <text x="30" y="38" fill="#f8fafc" font-size="16" font-weight="bold">Voynich Six-Slot CFG Word Anatomy (v2.1.1)</text>
+  <text x="30" y="58" fill="#94a3b8" font-size="12">* Slot 4 (Core) is strictly required for valid word classification</text>
+
+  <g transform="translate(30,78)">
+    <g fill="#1e293b" stroke="#334155">
+      <rect x="0" y="0" width="102" height="44" rx="6"/>
+      <rect x="110" y="0" width="102" height="44" rx="6"/>
+      <rect x="220" y="0" width="102" height="44" rx="6"/>
+    </g>
+    <text x="51" y="18" fill="#38bdf8" font-size="11" text-anchor="middle" font-weight="bold">SLOT 1</text>
+    <text x="51" y="34" fill="#e2e8f0" font-size="12" text-anchor="middle">Prefix</text>
+    <text x="161" y="18" fill="#38bdf8" font-size="11" text-anchor="middle" font-weight="bold">SLOT 2</text>
+    <text x="161" y="34" fill="#e2e8f0" font-size="12" text-anchor="middle">Mantle</text>
+    <text x="271" y="18" fill="#38bdf8" font-size="11" text-anchor="middle" font-weight="bold">SLOT 3</text>
+    <text x="271" y="34" fill="#e2e8f0" font-size="12" text-anchor="middle">Gallows</text>
+
+    <rect x="330" y="0" width="102" height="44" rx="6" fill="#172554" stroke="#3b82f6" stroke-width="1.5"/>
+    <text x="381" y="18" fill="#60a5fa" font-size="11" text-anchor="middle" font-weight="bold">SLOT 4 *</text>
+    <text x="381" y="34" fill="#ffffff" font-size="12" text-anchor="middle" font-weight="bold">Core</text>
+
+    <rect x="440" y="0" width="102" height="44" rx="6" fill="#1e293b" stroke="#334155"/>
+    <rect x="550" y="0" width="102" height="44" rx="6" fill="#1e293b" stroke="#334155"/>
+    <text x="491" y="18" fill="#38bdf8" font-size="11" text-anchor="middle" font-weight="bold">SLOT 5</text>
+    <text x="491" y="34" fill="#e2e8f0" font-size="12" text-anchor="middle">Tally</text>
+    <text x="601" y="18" fill="#38bdf8" font-size="11" text-anchor="middle" font-weight="bold">SLOT 6</text>
+    <text x="601" y="34" fill="#e2e8f0" font-size="12" text-anchor="middle">Suffix</text>
+  </g>
+
+  <g transform="translate(30,134)">
+    <rect x="0" y="0" width="102" height="42" rx="6" fill="#0f766e" fill-opacity="0.35" stroke="#14b8a6"/>
+    <text x="51" y="26" fill="#5eead4" font-size="15" text-anchor="middle" font-weight="bold">qo</text>
+    <rect x="110" y="0" width="102" height="42" rx="6" fill="#1e293b" fill-opacity="0.4" stroke="#334155" stroke-dasharray="3,3"/>
+    <text x="161" y="26" fill="#64748b" font-size="14" text-anchor="middle">-</text>
+    <rect x="220" y="0" width="102" height="42" rx="6" fill="#0f766e" fill-opacity="0.35" stroke="#14b8a6"/>
+    <text x="271" y="26" fill="#5eead4" font-size="15" text-anchor="middle" font-weight="bold">k</text>
+    <rect x="330" y="0" width="102" height="42" rx="6" fill="#1d4ed8" fill-opacity="0.45" stroke="#60a5fa" stroke-width="1.5"/>
+    <text x="381" y="26" fill="#ffffff" font-size="15" text-anchor="middle" font-weight="bold">e</text>
+    <rect x="440" y="0" width="102" height="42" rx="6" fill="#1e293b" fill-opacity="0.4" stroke="#334155" stroke-dasharray="3,3"/>
+    <text x="491" y="26" fill="#64748b" font-size="14" text-anchor="middle">-</text>
+    <rect x="550" y="0" width="102" height="42" rx="6" fill="#0f766e" fill-opacity="0.35" stroke="#14b8a6"/>
+    <text x="601" y="26" fill="#5eead4" font-size="15" text-anchor="middle" font-weight="bold">dy</text>
+    <text x="672" y="26" fill="#94a3b8" font-size="14">→</text>
+    <text x="700" y="26" fill="#f8fafc" font-size="16" font-weight="bold">qokedy</text>
+  </g>
+
+  <g transform="translate(30,188)">
+    <rect x="0" y="0" width="102" height="42" rx="6" fill="#1e293b" fill-opacity="0.4" stroke="#334155" stroke-dasharray="3,3"/>
+    <text x="51" y="26" fill="#64748b" font-size="14" text-anchor="middle">-</text>
+    <rect x="110" y="0" width="102" height="42" rx="6" fill="#1e293b" fill-opacity="0.4" stroke="#334155" stroke-dasharray="3,3"/>
+    <text x="161" y="26" fill="#64748b" font-size="14" text-anchor="middle">-</text>
+    <rect x="220" y="0" width="102" height="42" rx="6" fill="#0f766e" fill-opacity="0.35" stroke="#14b8a6"/>
+    <text x="271" y="26" fill="#5eead4" font-size="15" text-anchor="middle" font-weight="bold">sh</text>
+    <rect x="330" y="0" width="102" height="42" rx="6" fill="#1d4ed8" fill-opacity="0.45" stroke="#60a5fa" stroke-width="1.5"/>
+    <text x="381" y="26" fill="#ffffff" font-size="15" text-anchor="middle" font-weight="bold">ol</text>
+    <rect x="440" y="0" width="102" height="42" rx="6" fill="#1e293b" fill-opacity="0.4" stroke="#334155" stroke-dasharray="3,3"/>
+    <text x="491" y="26" fill="#64748b" font-size="14" text-anchor="middle">-</text>
+    <rect x="550" y="0" width="102" height="42" rx="6" fill="#0f766e" fill-opacity="0.35" stroke="#14b8a6"/>
+    <text x="601" y="26" fill="#5eead4" font-size="15" text-anchor="middle" font-weight="bold">dy</text>
+    <text x="672" y="26" fill="#94a3b8" font-size="14">→</text>
+    <text x="700" y="26" fill="#f8fafc" font-size="16" font-weight="bold">sholdy</text>
+  </g>
+</svg>

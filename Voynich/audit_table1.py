@@ -18,11 +18,10 @@ Usage:
 """
 
 import argparse
-import os
-import re
 from collections import OrderedDict
 from typing import Dict, List
 
+from ivtff import load_ivtff
 from voynich_cfg_parser import classify_currier_mode, clean_token
 
 FLAGSHIP_FOLIOS = OrderedDict([
@@ -70,37 +69,9 @@ FLAGSHIP_FOLIOS = OrderedDict([
 ])
 
 
-def clean_ivtff_line(text: str) -> List[str]:
-    text = re.sub(r"<![^>]*>", "", text)
-    text = re.sub(r"<[^>]*>", "", text)
-    text = re.sub(r"\[[^\]]*\]", "", text)
-    text = re.sub(r"\{[^}]*\}", "", text)
-    raw_words = re.split(r"[.\s,=+-]+", text)
-    return [clean_token(w) for w in raw_words if clean_token(w)]
-
-
 def load_ivtff_by_folio(filepath: str, transcriber: str = "H") -> Dict[str, List[str]]:
-    if not os.path.isfile(filepath):
-        raise FileNotFoundError(f"Corpus file not found: {filepath}")
-
-    folios: Dict[str, List[str]] = OrderedDict()
-    fallback_folios: Dict[str, List[str]] = OrderedDict()
-    tag_pattern = re.compile(r"^<(f\d+[rv]\d*)\.[^>]+;([A-Za-z0-9])>\s*(.*)$")
-
-    with open(filepath, "r", encoding="utf-8", errors="replace") as f:
-        for raw_line in f:
-            line = raw_line.strip()
-            if not line or line.startswith("#"):
-                continue
-            m = tag_pattern.match(line)
-            if m:
-                folio_id, code, text_part = m.group(1), m.group(2), m.group(3)
-                toks = clean_ivtff_line(text_part)
-                if code == transcriber:
-                    folios.setdefault(folio_id, []).extend(toks)
-                fallback_folios.setdefault(folio_id, []).extend(toks)
-
-    return folios if folios else fallback_folios
+    """Load selected-transcriber tokens grouped by folio from IVTFF."""
+    return load_ivtff(filepath, transcriber=transcriber)
 
 
 def print_audit_table(sections: Dict[str, List[str]]) -> None:
@@ -148,8 +119,14 @@ def main() -> None:
     )
     args = parser.parse_args()
 
+    if args.limit < 1:
+        parser.error("--limit must be at least 1")
+
     if args.corpus:
-        folio_map = load_ivtff_by_folio(args.corpus, transcriber=args.transcriber)
+        try:
+            folio_map = load_ivtff_by_folio(args.corpus, transcriber=args.transcriber)
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
         sliced = OrderedDict(list(folio_map.items())[: args.limit])
         print_audit_table(sliced)
     else:
