@@ -109,8 +109,8 @@ class ParserTests(unittest.TestCase):
             text=True,
         )
         result = json.loads(completed.stdout)
-        self.assertEqual(result["total_tokens"], 78)
-        self.assertEqual(result["valid_cfg_count"], 60)
+        self.assertEqual(result["total_tokens"], 10)
+        self.assertEqual(result["valid_cfg_count"], 7)
 
     def test_checked_in_reference_output_matches_parser_cli(self):
         completed = subprocess.run(
@@ -126,6 +126,32 @@ class ParserTests(unittest.TestCase):
         )
         with open(
             os.path.join(PROJECT_ROOT, "expected_output.txt"),
+            encoding="utf-8",
+        ) as reference:
+            expected_output = reference.read()
+        self.assertEqual(completed.stdout, expected_output)
+
+    def test_unverified_examples_remain_separate_parser_regression_data(self):
+        completed = subprocess.run(
+            [
+                sys.executable,
+                os.path.join(VOYNICH_DIR, "voynich_cfg_parser.py"),
+                "--input",
+                os.path.join(
+                    PROJECT_ROOT, "tests", "fixtures", "unverified_eva_examples.txt"
+                ),
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        with open(
+            os.path.join(
+                PROJECT_ROOT,
+                "tests",
+                "fixtures",
+                "expected_unverified_eva_examples.txt",
+            ),
             encoding="utf-8",
         ) as reference:
             expected_output = reference.read()

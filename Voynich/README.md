@@ -31,16 +31,18 @@ Parse the checked-in corpus:
 python3 Voynich/voynich_cfg_parser.py --input test_corpus.txt
 ```
 
-`test_corpus.txt` is a parser fixture, not a continuous folio transcription.
-Its first data line matches record `f1r.1` (`@P0`) in [VT0e-n.txt](https://www.voynich.nu/data/VT0e-n.txt),
-version 0e, SHA-256
+`test_corpus.txt` contains one verified source record, `f1r.1` (`@P0`), from
+[VT0e-n.txt](https://www.voynich.nu/data/VT0e-n.txt), version 0e, SHA-256
 `e13ba5e073cae54722bc095db8eb9a1aa9c7105f45a70f66a0aad236077f2426`. The
-remaining fixture lines did not match complete records in that transcription.
-The image associated with the additional excerpt is not retained, so it remains
-unverified and should not be treated as corpus evidence. The source hash is
-also recorded in [an independent source-verification report](https://github.com/noah-chelednik/voynich-data/blob/ecd4c8145524d90373535ea3d1617d8190dc8208/reports/source_verification.json).
-`expected_output.txt` is the exact CLI output for the full fixture; the test
-suite checks that it remains in sync with the parser.
+source hash is also recorded in [an independent source-verification
+report](https://github.com/noah-chelednik/voynich-data/blob/ecd4c8145524d90373535ea3d1617d8190dc8208/reports/source_verification.json).
+`expected_output.txt` is the exact CLI output for this verified record; the
+test suite checks that it remains in sync with the parser.
+
+The separate `tests/fixtures/unverified_eva_examples.txt` contains unverified
+user-provided examples for parser regression coverage only. Their source image
+was not retained; do not treat them as manuscript transcription or corpus
+evidence.
 
 Parse a selected transcription from an IVTFF corpus, optionally limited to a
 folio:
