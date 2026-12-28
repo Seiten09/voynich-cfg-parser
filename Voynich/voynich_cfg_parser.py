@@ -1,0 +1,215 @@
+#!/usr/bin/env python3
+"""
+voynich_cfg_parser.py (v2.1.1)
+Deterministic Six-Slot Context-Free Grammar (CFG) Parser and Algorithmic Currier
+Language A/B Threshold Classifier for Beinecke MS 408 (The Voynich Manuscript).
+
+Author: Erik Catalan (https://orcid.org/0009-0009-2218-6583)
+Repository: https://github.com/Seiten09/voynich-cfg-parser
+License: MIT
+"""
+
+import argparse
+import json
+import re
+from dataclasses import dataclass, asdict
+from typing import Dict, List, Optional
+
+PREFIXES = ("qo", "o", "y", "d", "a")
+MANTLES = ("c", "s", "l")
+GALLOWS = ("cfh", "cph", "ckh", "cth", "ch", "sh", "f", "p", "k", "t")
+CORES = (
+    "eeo", "eol", "eor", "aiin", "ain",
+    "ol", "or", "al", "ar",
+    "ee", "eo", "e", "a", "o"
+)
+TALLIES = ("iii", "ii", "i", "r", "l")
+SUFFIXES = ("dy", "am", "y", "s", "m", "n")
+
+STANDALONE_DELIMITERS = {"s", "o", "y"}
+
+ZODIAC_PHARMA_BRIDGES = {
+    "otaly", "okeody", "otal", "okaiin", "okary",
+    "okeeos", "okeoly", "okody", "osary", "otalam",
+    "otaldy", "otary", "otoly"
+}
+
+CFG_REGEX = re.compile(
+    r"^(?P<prefix>qo|o|y|d|a)?"
+    r"(?P<mantle>c|s|l)?"
+    r"(?P<gallows>cfh|cph|ckh|cth|ch|sh|f|p|k|t)?"
+    r"(?P<core>eeo|eol|eor|aiin|ain|ol|or|al|ar|ee|eo|e|a|o)"
+    r"(?P<tally>iii|ii|i|r|l)?"
+    r"(?P<suffix>dy|am|y|s|m|n)?$"
+)
+
+
+@dataclass
+class TokenParse:
+    token: str
+    is_valid_cfg: bool
+    status: str
+    prefix: Optional[str] = None
+    mantle: Optional[str] = None
+    gallows: Optional[str] = None
+    core: Optional[str] = None
+    tally: Optional[str] = None
+    suffix: Optional[str] = None
+    is_bridge: bool = False
+
+
+def clean_token(raw_token: str) -> str:
+    return re.sub(r"[^a-zA-Z]", "", raw_token).lower()
+
+
+def is_valid_cfg_match(token: str) -> bool:
+    """
+    Enforce v2.1.1 six-slot CFG compliance with the strict Core-Required Guard.
+    Standalone boundary delimiters ('s', 'o', 'y') return False.
+    """
+    t = clean_token(token)
+    if not t or t in STANDALONE_DELIMITERS:
+        return False
+    m = CFG_REGEX.match(t)
+    if not m:
+        return False
+    return bool(m.group("core"))
+
+
+def parse_token(raw_token: str) -> TokenParse:
+    t = clean_token(raw_token)
+    if not t:
+        return TokenParse(token=raw_token, is_valid_cfg=False, status="EMPTY")
+
+    if t in STANDALONE_DELIMITERS:
+        return TokenParse(
+            token=t,
+            is_valid_cfg=False,
+            status="STANDALONE_DELIMITER_UNMAPPED_OUTLIER",
+        )
+
+    m = CFG_REGEX.match(t)
+    if not m or not m.group("core"):
+        return TokenParse(
+            token=t,
+            is_valid_cfg=False,
+            status="UNMAPPED_OUTLIER",
+        )
+
+    return TokenParse(
+        token=t,
+        is_valid_cfg=True,
+        status="VALID_CFG",
+        prefix=m.group("prefix"),
+        mantle=m.group("mantle"),
+        gallows=m.group("gallows"),
+        core=m.group("core"),
+        tally=m.group("tally"),
+        suffix=m.group("suffix"),
+        is_bridge=(t in ZODIAC_PHARMA_BRIDGES),
+    )
+
+
+def classify_currier_mode(tokens: List[str]) -> Dict[str, object]:
+    """
+    Algorithmic Currier threshold classifier using P_-dy and P_qo-:
+      - Language A (Grounded State): P_-dy < 0.12
+      - Language B (Active Flow):    P_-dy > 0.18
+      - Transition / Mixed:          0.12 <= P_-dy <= 0.18
+    """
+    cleaned = [clean_token(tok) for tok in tokens]
+    cleaned = [t for t in cleaned if t]
+    n = len(cleaned)
+    if n == 0:
+        return {
+            "total_tokens": 0,
+            "valid_cfg_count": 0,
+            "cfg_compliance_pct": 0.0,
+            "p_dy_pct": 0.0,
+            "p_qo_pct": 0.0,
+            "delimiter_count": 0,
+            "bridge_matches": [],
+            "currier_regime": "EMPTY",
+        }
+
+    parses = [parse_token(t) for t in cleaned]
+    valid_count = sum(1 for p in parses if p.is_valid_cfg)
+    delim_count = sum(1 for t in cleaned if t in STANDALONE_DELIMITERS)
+    dy_count = sum(1 for t in cleaned if t.endswith("dy"))
+    qo_count = sum(1 for t in cleaned if t.startswith("qo"))
+    bridges = sorted({t for t in cleaned if t in ZODIAC_PHARMA_BRIDGES})
+
+    p_dy = dy_count / n
+    p_qo = qo_count / n
+    cfg_pct = round(100.0 * valid_count / n, 2)
+    p_dy_pct = round(100.0 * p_dy, 2)
+    p_qo_pct = round(100.0 * p_qo, 2)
+
+    if p_dy < 0.12:
+        regime = "Language A (Grounded State)"
+    elif p_dy > 0.18:
+        regime = "Language B (Active Flow)"
+    else:
+        regime = "Transition / Mixed Regime"
+
+    return {
+        "total_tokens": n,
+        "valid_cfg_count": valid_count,
+        "cfg_compliance_pct": cfg_pct,
+        "p_dy_pct": p_dy_pct,
+        "p_qo_pct": p_qo_pct,
+        "delimiter_count": delim_count,
+        "bridge_matches": bridges,
+        "currier_regime": regime,
+    }
+
+
+def parse_sequence(text: str) -> Dict[str, object]:
+    raw_tokens = re.split(r"[.\s,=+-]+", text.strip())
+    tokens = [t for t in raw_tokens if clean_token(t)]
+    summary = classify_currier_mode(tokens)
+    summary["tokens"] = [asdict(parse_token(t)) for t in tokens]
+    return summary
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description="Parse EVA Voynich text with the v2.1.1 six-slot CFG parser."
+    )
+    parser.add_argument(
+        "--text",
+        type=str,
+        default="fachys ykal ar ataiin shol shory cthres y kor sholdy",
+        help="EVA transliteration string to parse (defaults to Folio 1r Line 1).",
+    )
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Output full slot-by-slot parse as formatted JSON.",
+    )
+    args = parser.parse_args()
+
+    result = parse_sequence(args.text)
+    if args.json:
+        print(json.dumps(result, indent=2))
+        return
+
+    print(f"Currier Regime : {result['currier_regime']}")
+    print(f"Total Tokens   : {result['total_tokens']}")
+    print(f"CFG Compliance : {result['cfg_compliance_pct']}% ({result['valid_cfg_count']}/{result['total_tokens']})")
+    print(f"P_-dy / P_qo-  : {result['p_dy_pct']}% / {result['p_qo_pct']}%")
+    if result["bridge_matches"]:
+        print(f"13-Bridge Hits : {', '.join(result['bridge_matches'])}")
+    print("-" * 78)
+    print(f"{'Token':<12} | {'Status':<34} | {'Slots [Pre|Man|Gal|Cor|Tal|Suf]'}")
+    print("-" * 78)
+    for item in result["tokens"]:
+        slots_str = (
+            f"[{item['prefix'] or '-'}|{item['mantle'] or '-'}|{item['gallows'] or '-'}|"
+            f"{item['core'] or '-'}|{item['tally'] or '-'}|{item['suffix'] or '-'}]"
+        )
+        print(f"{item['token']:<12} | {item['status']:<34} | {slots_str}")
+
+
+if __name__ == "__main__":
+    main()
