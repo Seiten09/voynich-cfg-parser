@@ -96,8 +96,8 @@ python3 Voynich/experimental_interlinear.py --input ZL3b-n.txt --transcriber H -
 ```
 
 Summary records contain folio/transcriber, detected and active modes, token
-count, suffix/prefix rates, CFG coverage, and outlier counts. CSV serializes
-the outlier-frequency map as a JSON string.
+count, suffix/prefix rates, CFG coverage, and outlier counts. They include
+`schema_version: 1`; CSV serializes the outlier-frequency map as a JSON string.
 
 The API is `parse_folio(eva_text, force_mode=None)`. It accepts plain
 alphabetic EVA tokens separated by whitespace or `. , = + -`; it rejects
