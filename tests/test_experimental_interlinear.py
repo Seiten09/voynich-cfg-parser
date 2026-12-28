@@ -1,6 +1,7 @@
 import csv
-import json
+import hashlib
 import io
+import json
 import os
 import subprocess
 import sys
@@ -309,6 +310,44 @@ class ExperimentalInterlinearTests(unittest.TestCase):
         self.assertEqual(result["mode"], MODE_B)
         self.assertEqual(result["detected_mode"], MODE_A)
         self.assertTrue(result["mode_forced"])
+
+    def test_run_manifest_records_ivtff_selection_and_input_hash(self):
+        corpus_text = "<f1r.1;H>qokedy.shedy\n"
+        corpus_bytes = corpus_text.encode("utf-8")
+        with tempfile.TemporaryDirectory() as directory:
+            corpus_path = os.path.join(directory, "sample.ivtff")
+            manifest_path = os.path.join(directory, "run.json")
+            with open(corpus_path, "wb") as corpus:
+                corpus.write(corpus_bytes)
+            subprocess.run(
+                [
+                    sys.executable,
+                    os.path.join(PROJECT_ROOT, "Voynich", "experimental_interlinear.py"),
+                    "--input",
+                    corpus_path,
+                    "--transcriber",
+                    "H",
+                    "--folio",
+                    "f1r",
+                    "--manifest",
+                    manifest_path,
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            with open(manifest_path, encoding="utf-8") as source:
+                manifest = json.load(source)
+        self.assertEqual(manifest["input"]["transcriber"], "H")
+        self.assertEqual(manifest["input"]["folio"], "f1r")
+        self.assertEqual(
+            manifest["input"]["sha256"], hashlib.sha256(corpus_bytes).hexdigest()
+        )
+        self.assertEqual(manifest["options"]["format"], "json")
+        self.assertIn(
+            "Voynich/experimental_interlinear.py",
+            manifest["implementation_files"],
+        )
 
     def test_csv_batch_output_has_one_row_per_selected_folio(self):
         with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as corpus:

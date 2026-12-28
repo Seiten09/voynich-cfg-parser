@@ -11,9 +11,17 @@ License: MIT
 
 import argparse
 import json
+import os
 import re
 from dataclasses import dataclass, asdict
 from typing import Dict, List, Optional
+
+from run_manifest import (
+    create_run_manifest,
+    read_utf8_file,
+    sha256_text,
+    write_run_manifest,
+)
 
 PREFIXES = ("qo", "o", "y", "d", "a")
 MANTLES = ("c", "s", "l")
@@ -194,12 +202,15 @@ def main() -> None:
     )
     parser.add_argument(
         "--transcriber",
-        default="H",
         help="IVTFF transcriber code to select (default: H).",
     )
     parser.add_argument(
         "--folio",
         help="Optional IVTFF folio ID to parse (for example, f1r).",
+    )
+    parser.add_argument(
+        "--manifest",
+        help="Write a JSON provenance manifest for this run.",
     )
     parser.add_argument(
         "--json",
@@ -208,39 +219,84 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    if args.text and args.input:
+    if args.text is not None and args.input is not None:
         parser.error("--text and --input are mutually exclusive")
-    if args.folio and not args.input:
+    if args.transcriber is not None and not args.transcriber:
+        parser.error("--transcriber must be a non-empty code")
+    if args.folio is not None and not args.folio:
+        parser.error("--folio must be a non-empty folio ID")
+    if args.folio is not None and args.input is None:
         parser.error("--folio requires an IVTFF --input file")
 
-    if args.input:
+    input_transcriber = None
+    if args.input is not None:
         try:
-            with open(args.input, "r", encoding="utf-8") as corpus:
-                text = corpus.read()
+            text, input_sha256 = read_utf8_file(args.input)
         except (OSError, UnicodeError) as exc:
             parser.error(f"unable to read --input file: {exc}")
         if has_ivtff_records(text):
             try:
-                folios = parse_ivtff(text, transcriber=args.transcriber)
+                input_transcriber = (
+                    args.transcriber if args.transcriber is not None else "H"
+                )
+                folios = parse_ivtff(text, transcriber=input_transcriber)
             except ValueError as exc:
                 parser.error(str(exc))
-            if args.folio:
+            if args.folio is not None:
                 if args.folio not in folios:
                     parser.error(
                         f"folio {args.folio!r} has no records for transcriber "
-                        f"{args.transcriber!r}"
+                        f"{input_transcriber!r}"
                     )
                 text = " ".join(folios[args.folio])
             else:
                 text = " ".join(
                     token for tokens in folios.values() for token in tokens
                 )
-        elif args.folio:
+        elif args.folio is not None:
             parser.error("--folio can only be used with an IVTFF input file")
+        elif args.transcriber is not None:
+            parser.error("--transcriber requires an IVTFF input file")
+        input_kind = "file"
+        input_name = args.input
     else:
-        text = args.text or "fachys ykal ar ataiin shol shory cthres y kor sholdy"
+        if args.transcriber is not None:
+            parser.error("--transcriber requires an IVTFF --input file")
+        if args.text is not None:
+            text = args.text
+            input_kind = "inline"
+        else:
+            text = "fachys ykal ar ataiin shol shory cthres y kor sholdy"
+            input_kind = "built-in"
+        input_sha256 = sha256_text(text)
+        input_name = None
 
     result = parse_sequence(text)
+    if args.manifest is not None:
+        implementation_files = [
+            __file__,
+            os.path.join(os.path.dirname(__file__), "ivtff.py"),
+            os.path.join(os.path.dirname(os.path.dirname(__file__)), "ruleset.cfg"),
+        ]
+        try:
+            manifest = create_run_manifest(
+                program_path=__file__,
+                input_kind=input_kind,
+                input_sha256=input_sha256,
+                input_name=input_name,
+                transcriber=input_transcriber,
+                folio=args.folio,
+                options={"json": args.json},
+                source_paths=implementation_files,
+            )
+            write_run_manifest(
+                args.manifest,
+                manifest,
+                protected_paths=implementation_files + ([args.input] if args.input else []),
+            )
+        except (OSError, ValueError) as exc:
+            parser.error(f"unable to write --manifest file: {exc}")
+
     if args.json:
         print(json.dumps(result, indent=2))
         return

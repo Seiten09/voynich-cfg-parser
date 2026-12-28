@@ -31,6 +31,19 @@ Parse the checked-in corpus:
 python3 Voynich/voynich_cfg_parser.py --input test_corpus.txt
 ```
 
+`test_corpus.txt` contains one verified source record, `f1r.1` (`@P0`), from
+[VT0e-n.txt](https://www.voynich.nu/data/VT0e-n.txt), version 0e, SHA-256
+`e13ba5e073cae54722bc095db8eb9a1aa9c7105f45a70f66a0aad236077f2426`. The
+source hash is also recorded in [an independent source-verification
+report](https://github.com/noah-chelednik/voynich-data/blob/ecd4c8145524d90373535ea3d1617d8190dc8208/reports/source_verification.json).
+`expected_output.txt` is the exact CLI output for this verified record; the
+test suite checks that it remains in sync with the parser.
+
+The separate `tests/fixtures/unverified_eva_examples.txt` contains unverified
+user-provided examples for parser regression coverage only. Their source image
+was not retained; do not treat them as manuscript transcription or corpus
+evidence.
+
 Parse a selected transcription from an IVTFF corpus, optionally limited to a
 folio:
 
@@ -40,6 +53,8 @@ python3 Voynich/voynich_cfg_parser.py --input ZL3b-n.txt --transcriber H --folio
 
 For IVTFF input, the parser uses only the requested transcriber and reports an
 error if that code is absent; it does not silently combine other transcriptions.
+`--transcriber` and `--folio` are accepted only for IVTFF input; the transcriber
+defaults to `H` for IVTFF files.
 
 Emit machine-readable JSON:
 
@@ -55,6 +70,17 @@ python3 Voynich/audit_controls.py --trials 1000 --seed 42
 python3 Voynich/audit_table1.py --corpus ZL3b-n.txt --transcriber H
 python3 Voynich/audit_controls.py --corpus ZL3b-n.txt --transcriber H --trials 1000
 ```
+
+The audit transcriber options require `--corpus`; `audit_table1.py --limit`
+also applies only to external corpus input.
+
+Add `--manifest run.json` to any parser, audit, or experimental-parser command
+to write a deterministic JSON sidecar. It records the input SHA-256, selected
+transcriber/folio, effective options, Python implementation/version, and hashes
+of the source files used by that command. It does not embed input text or a
+timestamp, so identical inputs, options, source files, and runtime produce the
+same manifest. Hashes identify the bytes used but do not validate the source's
+authority. The manifest output path's parent directory must already exist.
 
 Run the test suite:
 
@@ -94,6 +120,8 @@ transcriber:
 python3 Voynich/experimental_interlinear.py --input ZL3b-n.txt --transcriber H --format csv
 python3 Voynich/experimental_interlinear.py --input ZL3b-n.txt --transcriber H --format jsonl
 ```
+
+These commands also accept `--manifest run.json`.
 
 Summary records contain folio/transcriber, detected and active modes, token
 count, suffix/prefix rates, CFG coverage, and outlier counts. They include

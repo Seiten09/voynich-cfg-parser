@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import subprocess
@@ -108,8 +109,170 @@ class ParserTests(unittest.TestCase):
             text=True,
         )
         result = json.loads(completed.stdout)
-        self.assertEqual(result["total_tokens"], 78)
-        self.assertEqual(result["valid_cfg_count"], 60)
+        self.assertEqual(result["total_tokens"], 10)
+        self.assertEqual(result["valid_cfg_count"], 7)
+
+    def test_checked_in_reference_output_matches_parser_cli(self):
+        completed = subprocess.run(
+            [
+                sys.executable,
+                os.path.join(VOYNICH_DIR, "voynich_cfg_parser.py"),
+                "--input",
+                os.path.join(PROJECT_ROOT, "test_corpus.txt"),
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        with open(
+            os.path.join(PROJECT_ROOT, "expected_output.txt"),
+            encoding="utf-8",
+        ) as reference:
+            expected_output = reference.read()
+        self.assertEqual(completed.stdout, expected_output)
+
+    def test_unverified_examples_remain_separate_parser_regression_data(self):
+        completed = subprocess.run(
+            [
+                sys.executable,
+                os.path.join(VOYNICH_DIR, "voynich_cfg_parser.py"),
+                "--input",
+                os.path.join(
+                    PROJECT_ROOT, "tests", "fixtures", "unverified_eva_examples.txt"
+                ),
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        with open(
+            os.path.join(
+                PROJECT_ROOT,
+                "tests",
+                "fixtures",
+                "expected_unverified_eva_examples.txt",
+            ),
+            encoding="utf-8",
+        ) as reference:
+            expected_output = reference.read()
+        self.assertEqual(completed.stdout, expected_output)
+
+    def test_explicit_empty_text_is_not_replaced_by_the_default_sample(self):
+        completed = subprocess.run(
+            [
+                sys.executable,
+                os.path.join(VOYNICH_DIR, "voynich_cfg_parser.py"),
+                "--text",
+                "",
+                "--json",
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(json.loads(completed.stdout)["total_tokens"], 0)
+
+    def test_empty_input_path_is_not_replaced_by_the_default_sample(self):
+        completed = subprocess.run(
+            [
+                sys.executable,
+                os.path.join(VOYNICH_DIR, "voynich_cfg_parser.py"),
+                "--input",
+                "",
+            ],
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(completed.returncode, 2)
+        self.assertIn("unable to read --input file", completed.stderr)
+        self.assertEqual(completed.stdout, "")
+
+    def test_transcriber_option_is_rejected_for_plain_text(self):
+        completed = subprocess.run(
+            [
+                sys.executable,
+                os.path.join(VOYNICH_DIR, "voynich_cfg_parser.py"),
+                "--text",
+                "qokedy",
+                "--transcriber",
+                "H",
+            ],
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(completed.returncode, 2)
+        self.assertIn("--transcriber requires an IVTFF", completed.stderr)
+
+    def test_run_manifest_hashes_input_and_implementation(self):
+        input_bytes = b"qokedy shedy\n"
+        with tempfile.TemporaryDirectory() as directory:
+            input_path = os.path.join(directory, "sample.eva")
+            manifest_path = os.path.join(directory, "run.json")
+            second_manifest_path = os.path.join(directory, "run-again.json")
+            with open(input_path, "wb") as source:
+                source.write(input_bytes)
+            command = [
+                sys.executable,
+                os.path.join(VOYNICH_DIR, "voynich_cfg_parser.py"),
+                "--input",
+                input_path,
+                "--json",
+                "--manifest",
+                manifest_path,
+            ]
+            subprocess.run(
+                command,
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            command[-1] = second_manifest_path
+            subprocess.run(
+                command,
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            with open(manifest_path, encoding="utf-8") as source:
+                manifest_text = source.read()
+            manifest = json.loads(manifest_text)
+            with open(second_manifest_path, encoding="utf-8") as source:
+                self.assertEqual(source.read(), manifest_text)
+        self.assertEqual(manifest["schema_version"], 1)
+        self.assertEqual(manifest["input"]["kind"], "file")
+        self.assertEqual(manifest["input"]["name"], "sample.eva")
+        self.assertEqual(
+            manifest["input"]["sha256"], hashlib.sha256(input_bytes).hexdigest()
+        )
+        self.assertEqual(manifest["options"], {"json": True})
+        self.assertIn("platform", manifest["runtime"])
+        self.assertIn(
+            "Voynich/voynich_cfg_parser.py", manifest["implementation_files"]
+        )
+        self.assertNotIn("qokedy", manifest_text)
+
+    def test_run_manifest_cannot_overwrite_its_input(self):
+        input_bytes = b"qokedy\n"
+        with tempfile.TemporaryDirectory() as directory:
+            input_path = os.path.join(directory, "sample.eva")
+            with open(input_path, "wb") as source:
+                source.write(input_bytes)
+            completed = subprocess.run(
+                [
+                    sys.executable,
+                    os.path.join(VOYNICH_DIR, "voynich_cfg_parser.py"),
+                    "--input",
+                    input_path,
+                    "--manifest",
+                    input_path,
+                ],
+                capture_output=True,
+                text=True,
+            )
+            with open(input_path, "rb") as source:
+                self.assertEqual(source.read(), input_bytes)
+        self.assertEqual(completed.returncode, 2)
+        self.assertIn("must not overwrite", completed.stderr)
 
     def test_ivtff_cli_transcriber_and_folio_selection(self):
         with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as corpus:
@@ -147,6 +310,23 @@ class ParserTests(unittest.TestCase):
             )
             self.assertEqual(missing.returncode, 2)
             self.assertIn("available codes: C, H", missing.stderr)
+
+    def test_control_benchmark_repeats_with_fixed_seed(self):
+        command = [
+            sys.executable,
+            os.path.join(VOYNICH_DIR, "audit_controls.py"),
+            "--trials",
+            "10",
+            "--seed",
+            "42",
+        ]
+        first = subprocess.run(
+            command, check=True, capture_output=True, text=True
+        )
+        second = subprocess.run(
+            command, check=True, capture_output=True, text=True
+        )
+        self.assertEqual(first.stdout, second.stdout)
 
     def test_folio_option_requires_input_file(self):
         completed = subprocess.run(

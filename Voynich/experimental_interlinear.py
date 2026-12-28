@@ -4,12 +4,19 @@
 import argparse
 import csv
 import json
+import os
 import re
 import sys
 from collections import Counter
 from typing import Dict, List, Optional, Tuple
 
 from ivtff import has_ivtff_records, parse_ivtff
+from run_manifest import (
+    create_run_manifest,
+    read_utf8_file,
+    sha256_text,
+    write_run_manifest,
+)
 
 
 CFG_PATTERN = re.compile(
@@ -328,6 +335,10 @@ def main() -> None:
         default="json",
         help="Output format: full interlinear JSON (default), or summary JSONL/CSV.",
     )
+    parser.add_argument(
+        "--manifest",
+        help="Write a JSON provenance manifest for this run.",
+    )
     args = parser.parse_args()
 
     if args.text is not None and args.input is not None:
@@ -339,10 +350,10 @@ def main() -> None:
 
     corpus_folios = None
     input_transcriber = ""
+    input_name = args.input
     if args.input is not None:
         try:
-            with open(args.input, "r", encoding="utf-8") as corpus:
-                corpus_text = corpus.read()
+            corpus_text, input_sha256 = read_utf8_file(args.input)
         except (OSError, UnicodeError) as exc:
             parser.error(f"unable to read --input file: {exc}")
         is_ivtff_input = has_ivtff_records(corpus_text)
@@ -361,20 +372,37 @@ def main() -> None:
             parser.error(str(exc))
         if is_ivtff_input:
             input_transcriber = selected_transcriber
+        input_kind = "file"
     elif args.text is not None:
         if args.transcriber is not None:
             parser.error("--transcriber requires an IVTFF --input file")
         eva_text = args.text
+        input_kind = "inline"
     else:
         if args.transcriber is not None:
             parser.error("--transcriber requires an IVTFF --input file")
         eva_text = "pcheol cthor cphol cheody qokchdy dain cthor s dain ctheey"
+        input_kind = "built-in"
 
     if args.output_format == "json":
         try:
             result = parse_folio(eva_text, force_mode=args.force_mode)
         except ValueError as exc:
             parser.error(str(exc))
+        if args.input is None:
+            input_sha256 = sha256_text(eva_text)
+        if args.manifest is not None:
+            _write_run_manifest(
+                parser,
+                args.manifest,
+                input_kind,
+                input_sha256,
+                input_name,
+                input_transcriber or None,
+                args.folio,
+                args.output_format,
+                args.force_mode,
+            )
         print(json.dumps(result, indent=2))
         return
 
@@ -403,7 +431,58 @@ def main() -> None:
             ]
     except ValueError as exc:
         parser.error(str(exc))
+    if args.input is None:
+        input_sha256 = sha256_text(eva_text)
+    if args.manifest is not None:
+        _write_run_manifest(
+            parser,
+            args.manifest,
+            input_kind,
+            input_sha256,
+            input_name,
+            input_transcriber or None,
+            args.folio,
+            args.output_format,
+            args.force_mode,
+        )
     _write_summaries(records, args.output_format)
+
+
+def _write_run_manifest(
+    parser: argparse.ArgumentParser,
+    manifest_path: str,
+    input_kind: str,
+    input_sha256: str,
+    input_name: Optional[str],
+    transcriber: Optional[str],
+    folio: Optional[str],
+    output_format: str,
+    force_mode: Optional[str],
+) -> None:
+    implementation_files = [
+        __file__,
+        os.path.join(os.path.dirname(__file__), "ivtff.py"),
+        os.path.join(os.path.dirname(__file__), "experimental_ruleset.cfg"),
+    ]
+    try:
+        manifest = create_run_manifest(
+            program_path=__file__,
+            input_kind=input_kind,
+            input_sha256=input_sha256,
+            input_name=input_name,
+            transcriber=transcriber,
+            folio=folio,
+            options={"format": output_format, "force_mode": force_mode},
+            source_paths=implementation_files,
+        )
+        write_run_manifest(
+            manifest_path,
+            manifest,
+            protected_paths=implementation_files
+            + ([input_name] if input_kind == "file" and input_name else []),
+        )
+    except (OSError, ValueError) as exc:
+        parser.error(f"unable to write --manifest file: {exc}")
 
 
 if __name__ == "__main__":
