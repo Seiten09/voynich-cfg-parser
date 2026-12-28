@@ -1,10 +1,12 @@
+# Parser fixture; its lines are not a continuous folio transcription.
+# The first data line matches VT0e-n.txt f1r.1 (@P0); the remaining lines have
+# not been verified against a complete authoritative IVTFF record.
 fachys ykal ar ataiin shol shory cthres y kor sholdy
 qokedy shedy qokain shedy otedy
 otaly okeody otal okaiin
 
-# Illustrative hand-transcription from a user-provided illustration.
-# The source image is not included and this text is not verified against an
-# authoritative IVTFF transcription; do not treat it as corpus evidence.
+# The associated user-provided illustration is not retained; this excerpt is
+# unverified and should not be treated as corpus evidence.
 qokeody fachys ykal ar ataiin shol shory cthres y kor sholdy
 qokain sheoy chcthy qokeoy otedy qotedy bain chor ol keoy
 sholdy cthores y kor qokeoy s keoy ar cthor bain keoy

@@ -18,10 +18,17 @@ Usage:
 """
 
 import argparse
+import os
 from collections import OrderedDict
 from typing import Dict, List
 
-from ivtff import load_ivtff
+from ivtff import load_ivtff, parse_ivtff
+from run_manifest import (
+    create_run_manifest,
+    read_utf8_file,
+    sha256_text,
+    write_run_manifest,
+)
 from voynich_cfg_parser import classify_currier_mode, clean_token
 
 FLAGSHIP_FOLIOS = OrderedDict([
@@ -108,33 +115,84 @@ def main() -> None:
     parser.add_argument(
         "--transcriber",
         type=str,
-        default="H",
         help="IVTFF transcriber code to audit (default: 'H').",
     )
     parser.add_argument(
         "--limit",
         type=int,
-        default=25,
         help="Max number of folios to print when auditing an external corpus (default: 25).",
+    )
+    parser.add_argument(
+        "--manifest",
+        help="Write a JSON provenance manifest for this run.",
     )
     args = parser.parse_args()
 
-    if args.limit < 1:
+    if args.limit is not None and args.limit < 1:
         parser.error("--limit must be at least 1")
+    if args.transcriber is not None and not args.transcriber:
+        parser.error("--transcriber must be a non-empty code")
+    if args.corpus is None and args.transcriber is not None:
+        parser.error("--transcriber requires --corpus")
+    if args.corpus is None and args.limit is not None:
+        parser.error("--limit requires --corpus")
 
-    if args.corpus:
+    input_transcriber = None
+    input_name = args.corpus
+    if args.corpus is not None:
         try:
-            folio_map = load_ivtff_by_folio(args.corpus, transcriber=args.transcriber)
-        except (OSError, ValueError) as exc:
+            corpus_text, input_sha256 = read_utf8_file(args.corpus)
+            input_transcriber = (
+                args.transcriber if args.transcriber is not None else "H"
+            )
+            folio_map = parse_ivtff(corpus_text, transcriber=input_transcriber)
+        except (OSError, UnicodeError, ValueError) as exc:
             parser.error(str(exc))
-        sliced = OrderedDict(list(folio_map.items())[: args.limit])
-        print_audit_table(sliced)
+        limit = args.limit if args.limit is not None else 25
+        sliced = OrderedDict(list(folio_map.items())[:limit])
+        effective_limit = limit
+        input_kind = "file"
     else:
         sections = OrderedDict(
             (label, [clean_token(w) for w in text.split() if clean_token(w)])
             for label, text in FLAGSHIP_FOLIOS.items()
         )
-        print_audit_table(sections)
+        sliced = sections
+        effective_limit = None
+        input_kind = "built-in"
+        input_name = None
+        source_text = "\n".join(
+            f"{label}\t{text}" for label, text in FLAGSHIP_FOLIOS.items()
+        )
+        input_sha256 = sha256_text(source_text)
+
+    if args.manifest is not None:
+        implementation_files = [
+            __file__,
+            os.path.join(os.path.dirname(__file__), "ivtff.py"),
+            os.path.join(os.path.dirname(__file__), "voynich_cfg_parser.py"),
+            os.path.join(os.path.dirname(os.path.dirname(__file__)), "ruleset.cfg"),
+        ]
+        try:
+            manifest = create_run_manifest(
+                program_path=__file__,
+                input_kind=input_kind,
+                input_sha256=input_sha256,
+                input_name=input_name,
+                transcriber=input_transcriber,
+                options={"limit": effective_limit},
+                source_paths=implementation_files,
+            )
+            write_run_manifest(
+                args.manifest,
+                manifest,
+                protected_paths=implementation_files
+                + ([input_name] if input_kind == "file" and input_name else []),
+            )
+        except (OSError, ValueError) as exc:
+            parser.error(f"unable to write --manifest file: {exc}")
+
+    print_audit_table(sliced)
 
 
 if __name__ == "__main__":

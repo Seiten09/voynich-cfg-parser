@@ -19,7 +19,13 @@ import random
 import re
 import statistics
 
-from ivtff import load_ivtff
+from ivtff import load_ivtff, parse_ivtff
+from run_manifest import (
+    create_run_manifest,
+    read_utf8_file,
+    sha256_text,
+    write_run_manifest,
+)
 
 PREFIXES = ("qo", "o", "y", "d", "a")
 MANTLES = ("c", "s", "l")
@@ -189,7 +195,6 @@ def main():
     parser.add_argument(
         "--transcriber",
         type=str,
-        default="H",
         help="IVTFF transcriber code to extract (default: 'H' for Takahashi)."
     )
     parser.add_argument(
@@ -204,21 +209,69 @@ def main():
         default=42,
         help="Random seed for reproducible Monte Carlo shuffles (default: 42)."
     )
+    parser.add_argument(
+        "--manifest",
+        help="Write a JSON provenance manifest for this run.",
+    )
     args = parser.parse_args()
 
     if args.trials < 2:
         parser.error("--trials must be at least 2")
+    if args.transcriber is not None and not args.transcriber:
+        parser.error("--transcriber must be a non-empty code")
+    if args.corpus is None and args.transcriber is not None:
+        parser.error("--transcriber requires --corpus")
 
-    if args.corpus:
+    input_transcriber = None
+    input_name = args.corpus
+    if args.corpus is not None:
         try:
-            tokens = load_ivtff_corpus(args.corpus, transcriber=args.transcriber)
-        except (OSError, ValueError) as exc:
+            corpus_text, input_sha256 = read_utf8_file(args.corpus)
+            input_transcriber = (
+                args.transcriber if args.transcriber is not None else "H"
+            )
+            folios = parse_ivtff(corpus_text, transcriber=input_transcriber)
+        except (OSError, UnicodeError, ValueError) as exc:
             parser.error(str(exc))
+        tokens = [token for words in folios.values() for token in words]
         label = f"IVTFF Corpus ({os.path.basename(args.corpus)})"
+        input_kind = "file"
     else:
         tokens = VOYNICH_BENCHMARK
         label = "Voynich Benchmark (Built-In)"
+        input_kind = "built-in"
+        input_name = None
+        input_sha256 = sha256_text(" ".join(tokens))
 
+    if not tokens:
+        parser.error("cannot benchmark an empty corpus")
+    if evaluate_corpus(tokens)["total"] == 0:
+        parser.error("cannot benchmark a corpus with no usable tokens")
+    if args.manifest is not None:
+        implementation_files = [
+            __file__,
+            os.path.join(os.path.dirname(__file__), "ivtff.py"),
+            os.path.join(os.path.dirname(__file__), "voynich_cfg_parser.py"),
+            os.path.join(os.path.dirname(os.path.dirname(__file__)), "ruleset.cfg"),
+        ]
+        try:
+            manifest = create_run_manifest(
+                program_path=__file__,
+                input_kind=input_kind,
+                input_sha256=input_sha256,
+                input_name=input_name,
+                transcriber=input_transcriber,
+                options={"trials": args.trials, "seed": args.seed},
+                source_paths=implementation_files,
+            )
+            write_run_manifest(
+                args.manifest,
+                manifest,
+                protected_paths=implementation_files
+                + ([input_name] if input_kind == "file" and input_name else []),
+            )
+        except (OSError, ValueError) as exc:
+            parser.error(f"unable to write --manifest file: {exc}")
     try:
         run_benchmark(tokens, label=label, trials=args.trials, seed=args.seed)
     except ValueError as exc:

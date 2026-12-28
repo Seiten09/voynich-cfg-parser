@@ -1,4 +1,7 @@
+import hashlib
+import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -80,6 +83,118 @@ class IvtffTests(unittest.TestCase):
         with redirect_stdout(output):
             run_benchmark(["a", "a"], label="test", trials=2, seed=42)
         self.assertIn("z = N/A", output.getvalue())
+
+    def test_audit_cli_manifests_capture_input_and_run_options(self):
+        corpus_bytes = SAMPLE_IVTFF.encode("utf-8")
+        with tempfile.TemporaryDirectory() as directory:
+            corpus_path = os.path.join(directory, "sample.ivtff")
+            with open(corpus_path, "wb") as corpus:
+                corpus.write(corpus_bytes)
+
+            controls_manifest = os.path.join(directory, "controls.json")
+            subprocess.run(
+                [
+                    sys.executable,
+                    os.path.join(VOYNICH_DIR, "audit_controls.py"),
+                    "--corpus",
+                    corpus_path,
+                    "--transcriber",
+                    "H",
+                    "--trials",
+                    "2",
+                    "--seed",
+                    "17",
+                    "--manifest",
+                    controls_manifest,
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            table_manifest = os.path.join(directory, "table.json")
+            subprocess.run(
+                [
+                    sys.executable,
+                    os.path.join(VOYNICH_DIR, "audit_table1.py"),
+                    "--corpus",
+                    corpus_path,
+                    "--transcriber",
+                    "H",
+                    "--limit",
+                    "1",
+                    "--manifest",
+                    table_manifest,
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            with open(controls_manifest, encoding="utf-8") as source:
+                controls = json.load(source)
+            with open(table_manifest, encoding="utf-8") as source:
+                table = json.load(source)
+
+        expected_hash = hashlib.sha256(corpus_bytes).hexdigest()
+        self.assertEqual(controls["input"]["sha256"], expected_hash)
+        self.assertEqual(controls["input"]["transcriber"], "H")
+        self.assertEqual(controls["options"], {"seed": 17, "trials": 2})
+        self.assertEqual(table["input"]["sha256"], expected_hash)
+        self.assertEqual(table["input"]["transcriber"], "H")
+        self.assertEqual(table["options"], {"limit": 1})
+
+    def test_empty_corpus_argument_does_not_run_builtin_audit(self):
+        for script_name in ("audit_controls.py", "audit_table1.py"):
+            completed = subprocess.run(
+                [
+                    sys.executable,
+                    os.path.join(VOYNICH_DIR, script_name),
+                    "--corpus",
+                    "",
+                ],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(completed.returncode, 2)
+            self.assertEqual(completed.stdout, "")
+            self.assertIn("No such file or directory", completed.stderr)
+
+    def test_external_only_options_are_not_silently_ignored(self):
+        controls = subprocess.run(
+            [
+                sys.executable,
+                os.path.join(VOYNICH_DIR, "audit_controls.py"),
+                "--transcriber",
+                "H",
+            ],
+            capture_output=True,
+            text=True,
+        )
+        table_transcriber = subprocess.run(
+            [
+                sys.executable,
+                os.path.join(VOYNICH_DIR, "audit_table1.py"),
+                "--transcriber",
+                "H",
+            ],
+            capture_output=True,
+            text=True,
+        )
+        table_limit = subprocess.run(
+            [
+                sys.executable,
+                os.path.join(VOYNICH_DIR, "audit_table1.py"),
+                "--limit",
+                "1",
+            ],
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(controls.returncode, 2)
+        self.assertIn("--transcriber requires --corpus", controls.stderr)
+        self.assertEqual(table_transcriber.returncode, 2)
+        self.assertIn("--transcriber requires --corpus", table_transcriber.stderr)
+        self.assertEqual(table_limit.returncode, 2)
+        self.assertIn("--limit requires --corpus", table_limit.stderr)
 
 
 if __name__ == "__main__":
