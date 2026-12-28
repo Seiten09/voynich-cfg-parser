@@ -1,5 +1,8 @@
+import json
 import os
+import subprocess
 import sys
+import tempfile
 import unittest
 
 
@@ -82,6 +85,141 @@ class ExperimentalInterlinearTests(unittest.TestCase):
     def test_comment_lines_are_ignored_and_token_count_is_reported(self):
         result = parse_folio("# sample\nqokedy ar")
         self.assertEqual(result["metrics"]["token_count"], 2)
+
+    def test_ivtff_cli_selects_requested_transcriber_and_folio(self):
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as corpus:
+            corpus.write(
+                "<f1r.1;H>qokedy.ar\n"
+                "<f1r.1;C>cphol\n"
+                "<f1v.1;H>cthor\n"
+            )
+            corpus.flush()
+            completed = subprocess.run(
+                [
+                    sys.executable,
+                    os.path.join(PROJECT_ROOT, "Voynich", "experimental_interlinear.py"),
+                    "--input",
+                    corpus.name,
+                    "--transcriber",
+                    "H",
+                    "--folio",
+                    "f1r",
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+        result = json.loads(completed.stdout)
+        self.assertEqual(result["metrics"]["token_count"], 2)
+        self.assertEqual(
+            [entry["tier1_eva"] for entry in result["interlinear"]],
+            ["qokedy", "ar"],
+        )
+
+    def test_ivtff_cli_reports_missing_transcriber(self):
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as corpus:
+            corpus.write("<f1r.1;H>qokedy\n<f1r.1;C>cphol\n")
+            corpus.flush()
+            completed = subprocess.run(
+                [
+                    sys.executable,
+                    os.path.join(PROJECT_ROOT, "Voynich", "experimental_interlinear.py"),
+                    "--input",
+                    corpus.name,
+                    "--transcriber",
+                    "Z",
+                ],
+                capture_output=True,
+                text=True,
+            )
+        self.assertEqual(completed.returncode, 2)
+        self.assertIn("available codes: C, H", completed.stderr)
+
+    def test_ivtff_cli_parses_all_selected_folios_when_unspecified(self):
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as corpus:
+            corpus.write(
+                "<f1r.1;H>qokedy.ar\n"
+                "<f1r.1;C>cphol\n"
+                "<f1v.1;H>cthor\n"
+            )
+            corpus.flush()
+            completed = subprocess.run(
+                [
+                    sys.executable,
+                    os.path.join(PROJECT_ROOT, "Voynich", "experimental_interlinear.py"),
+                    "--input",
+                    corpus.name,
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+        result = json.loads(completed.stdout)
+        self.assertEqual(result["metrics"]["token_count"], 3)
+        self.assertEqual(
+            [entry["tier1_eva"] for entry in result["interlinear"]],
+            ["qokedy", "ar", "cthor"],
+        )
+
+    def test_plain_text_folio_selection_is_rejected(self):
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as corpus:
+            corpus.write("qokedy ar\n")
+            corpus.flush()
+            completed = subprocess.run(
+                [
+                    sys.executable,
+                    os.path.join(PROJECT_ROOT, "Voynich", "experimental_interlinear.py"),
+                    "--input",
+                    corpus.name,
+                    "--folio",
+                    "f1r",
+                ],
+                capture_output=True,
+                text=True,
+            )
+        self.assertEqual(completed.returncode, 2)
+        self.assertIn("only be used with an IVTFF", completed.stderr)
+
+    def test_plain_text_input_file_is_supported(self):
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as corpus:
+            corpus.write("qokedy ar\n")
+            corpus.flush()
+            completed = subprocess.run(
+                [
+                    sys.executable,
+                    os.path.join(PROJECT_ROOT, "Voynich", "experimental_interlinear.py"),
+                    "--input",
+                    corpus.name,
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+        result = json.loads(completed.stdout)
+        self.assertEqual(result["metrics"]["token_count"], 2)
+        self.assertEqual(
+            [entry["tier1_eva"] for entry in result["interlinear"]],
+            ["qokedy", "ar"],
+        )
+
+    def test_missing_ivtff_folio_is_reported(self):
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as corpus:
+            corpus.write("<f1r.1;H>qokedy\n")
+            corpus.flush()
+            completed = subprocess.run(
+                [
+                    sys.executable,
+                    os.path.join(PROJECT_ROOT, "Voynich", "experimental_interlinear.py"),
+                    "--input",
+                    corpus.name,
+                    "--folio",
+                    "f2r",
+                ],
+                capture_output=True,
+                text=True,
+            )
+        self.assertEqual(completed.returncode, 2)
+        self.assertIn("folio 'f2r' has no records", completed.stderr)
 
 
 if __name__ == "__main__":

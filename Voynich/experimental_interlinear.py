@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """Experimental, deterministic EVA segmentation with explicitly speculative glosses."""
 
+import argparse
 import json
 import re
 from collections import Counter
 from typing import Dict, List, Optional, Tuple
+
+from ivtff import has_ivtff_records, parse_ivtff
 
 
 CFG_PATTERN = re.compile(
@@ -222,8 +225,87 @@ def parse_folio(eva_text: str, force_mode: Optional[str] = None) -> Dict[str, ob
     }
 
 
-if __name__ == "__main__":
-    SAMPLE_F33R = (
-        "pcheol cthor cphol cheody qokchdy dain cthor s dain ctheey"
+def _select_input_text(
+    input_text: str,
+    transcriber: str,
+    folio: Optional[str],
+) -> str:
+    if not has_ivtff_records(input_text):
+        if folio:
+            raise ValueError("--folio can only be used with an IVTFF input file")
+        return input_text
+
+    folios = parse_ivtff(input_text, transcriber=transcriber)
+    if folio:
+        if folio not in folios:
+            raise ValueError(
+                f"folio {folio!r} has no records for transcriber {transcriber!r}"
+            )
+        return " ".join(folios[folio])
+    return " ".join(token for tokens in folios.values() for token in tokens)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description="Experimental EVA morphology segmentation; glosses are speculative."
     )
-    print(json.dumps(parse_folio(SAMPLE_F33R), indent=2))
+    parser.add_argument("--text", help="Plain EVA text to parse.")
+    parser.add_argument(
+        "--input",
+        help="Path to plain EVA text or an IVTFF transcription file.",
+    )
+    parser.add_argument(
+        "--transcriber",
+        help="IVTFF transcriber code to select (default: H for IVTFF input).",
+    )
+    parser.add_argument(
+        "--folio",
+        help="Optional IVTFF folio ID, such as f1r.",
+    )
+    parser.add_argument(
+        "--force-mode",
+        choices=(MODE_A, MODE_B),
+        help="Explicitly force the speculative Tier 3 mode lexicon.",
+    )
+    args = parser.parse_args()
+
+    if args.text is not None and args.input is not None:
+        parser.error("--text and --input are mutually exclusive")
+    if args.folio and args.input is None:
+        parser.error("--folio requires an --input file")
+
+    if args.input is not None:
+        try:
+            with open(args.input, "r", encoding="utf-8") as corpus:
+                corpus_text = corpus.read()
+        except (OSError, UnicodeError) as exc:
+            parser.error(f"unable to read --input file: {exc}")
+        is_ivtff_input = has_ivtff_records(corpus_text)
+        if args.transcriber is not None and not is_ivtff_input:
+            parser.error("--transcriber requires an IVTFF input file")
+        try:
+            eva_text = _select_input_text(
+                corpus_text,
+                transcriber=args.transcriber or "H",
+                folio=args.folio,
+            )
+        except ValueError as exc:
+            parser.error(str(exc))
+    elif args.text is not None:
+        if args.transcriber is not None:
+            parser.error("--transcriber requires an IVTFF --input file")
+        eva_text = args.text
+    else:
+        if args.transcriber is not None:
+            parser.error("--transcriber requires an IVTFF --input file")
+        eva_text = "pcheol cthor cphol cheody qokchdy dain cthor s dain ctheey"
+
+    try:
+        result = parse_folio(eva_text, force_mode=args.force_mode)
+    except ValueError as exc:
+        parser.error(str(exc))
+    print(json.dumps(result, indent=2))
+
+
+if __name__ == "__main__":
+    main()

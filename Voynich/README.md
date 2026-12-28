@@ -73,6 +73,18 @@ cd Voynich
 python3 experimental_interlinear.py
 ```
 
+Parse a plain EVA file, an entire selected IVTFF transcription, or one folio:
+
+```bash
+python3 Voynich/experimental_interlinear.py --input sample.eva
+python3 Voynich/experimental_interlinear.py --input ZL3b-n.txt --transcriber H
+python3 Voynich/experimental_interlinear.py --input ZL3b-n.txt --transcriber H --folio f1r
+```
+
+IVTFF input uses the shared strict transcriber selector; a missing transcriber
+or folio is reported as an error instead of falling back to other variants.
+`--transcriber` is accepted only for IVTFF input.
+
 The API is `parse_folio(eva_text, force_mode=None)`. It accepts plain
 alphabetic EVA tokens separated by whitespace or `. , = + -`; it rejects
 annotations and other unrecognized characters rather than silently deleting
