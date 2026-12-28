@@ -18,7 +18,8 @@ import os
 import random
 import re
 import statistics
-import sys
+
+from ivtff import load_ivtff
 
 PREFIXES = ("qo", "o", "y", "d", "a")
 MANTLES = ("c", "s", "l")
@@ -63,52 +64,9 @@ GERMAN_RECIPE_CONTROL = (
 
 
 def load_ivtff_corpus(filepath: str, transcriber: str = "H"):
-    """
-    Parse an IVTFF-formatted transliteration file (such as ZL3b-n.txt).
-    Extracts word tokens from lines matching the target transcriber code
-    (default 'H' for Takahashi, or accepts un-tagged/all primary lines if none match).
-    """
-    if not os.path.isfile(filepath):
-        raise FileNotFoundError(f"Corpus file not found: {filepath}")
-
-    selected_tokens = []
-    fallback_tokens = []
-
-    tag_pattern = re.compile(r"^<f\d+[rv]\d*\.[^>]+;([A-Za-z0-9])>\s*(.*)$")
-
-    with open(filepath, "r", encoding="utf-8", errors="replace") as f:
-        for raw_line in f:
-            line = raw_line.strip()
-            if not line or line.startswith("#"):
-                continue
-
-            m = tag_pattern.match(line)
-            if m:
-                code, text_part = m.group(1), m.group(2)
-                cleaned = clean_ivtff_line(text_part)
-                if code == transcriber:
-                    selected_tokens.extend(cleaned)
-                fallback_tokens.extend(cleaned)
-            elif line.startswith("<f"):
-                text_part = re.sub(r"^<[^>]+>\s*", "", line)
-                fallback_tokens.extend(clean_ivtff_line(text_part))
-
-    return selected_tokens if selected_tokens else fallback_tokens
-
-
-def clean_ivtff_line(text: str):
-    """Strip inline IVTFF tags, comments, uncertainty markers, and split on dots/spaces."""
-    text = re.sub(r"<![^>]*>", "", text)
-    text = re.sub(r"<[^>]*>", "", text)
-    text = re.sub(r"\[[^\]]*\]", "", text)
-    text = re.sub(r"\{[^}]*\}", "", text)
-    raw_words = re.split(r"[.\s,=+-]+", text)
-    tokens = []
-    for w in raw_words:
-        w_clean = re.sub(r"[^a-zA-Z]", "", w).lower()
-        if w_clean:
-            tokens.append(w_clean)
-    return tokens
+    """Load selected-transcriber tokens from an IVTFF corpus."""
+    folios = load_ivtff(filepath, transcriber=transcriber)
+    return [token for tokens in folios.values() for token in tokens]
 
 
 def is_valid_cfg_match(token: str) -> bool:
@@ -176,8 +134,15 @@ def generate_markov_text(tokens, n_tokens, rng):
 
 
 def run_benchmark(voynich_tokens, label: str, trials: int = 1000, seed: int = 42):
+    if trials < 1:
+        raise ValueError("trials must be at least 1")
+    if not voynich_tokens:
+        raise ValueError("cannot benchmark an empty corpus")
+
     rng = random.Random(seed)
     real_stats = evaluate_corpus(voynich_tokens)
+    if real_stats["total"] == 0:
+        raise ValueError("cannot benchmark a corpus with no usable tokens")
 
     shuffle_rates = []
     for _ in range(trials):
@@ -194,7 +159,7 @@ def run_benchmark(voynich_tokens, label: str, trials: int = 1000, seed: int = 42
     german_stats = evaluate_corpus(GERMAN_RECIPE_CONTROL)
 
     rows = [
-        (label, real_stats["total"], f"{real_stats['cfg_rate']}%", f"{real_stats['dy_rate']}%", f"{real_stats['qo_rate']}%", f"z = +{z_score}"),
+        (label, real_stats["total"], f"{real_stats['cfg_rate']}%", f"{real_stats['dy_rate']}%", f"{real_stats['qo_rate']}%", f"z = {z_score:+}"),
         (f"Intra-Word Char Shuffle ({trials}x)", real_stats["total"], f"{shuf_mean}% +/- {shuf_sd}%", "N/A", "N/A", "Null Baseline"),
         ("1st-Order Markov Voynichese", markov_stats["total"], f"{markov_stats['cfg_rate']}%", f"{markov_stats['dy_rate']}%", f"{markov_stats['qo_rate']}%", "Synthetic Control"),
         ("Medieval Latin Prose (Vulgate)", latin_stats["total"], f"{latin_stats['cfg_rate']}%", f"{latin_stats['dy_rate']}%", f"{latin_stats['qo_rate']}%", "Natural Lang Control"),
@@ -239,14 +204,23 @@ def main():
     )
     args = parser.parse_args()
 
+    if args.trials < 1:
+        parser.error("--trials must be at least 1")
+
     if args.corpus:
-        tokens = load_ivtff_corpus(args.corpus, transcriber=args.transcriber)
+        try:
+            tokens = load_ivtff_corpus(args.corpus, transcriber=args.transcriber)
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
         label = f"IVTFF Corpus ({os.path.basename(args.corpus)})"
     else:
         tokens = VOYNICH_BENCHMARK
         label = "Voynich Benchmark (Built-In)"
 
-    run_benchmark(tokens, label=label, trials=args.trials, seed=args.seed)
+    try:
+        run_benchmark(tokens, label=label, trials=args.trials, seed=args.seed)
+    except ValueError as exc:
+        parser.error(str(exc))
 
 
 if __name__ == "__main__":

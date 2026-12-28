@@ -112,7 +112,7 @@ def parse_token(raw_token: str) -> TokenParse:
 
 def classify_currier_mode(tokens: List[str]) -> Dict[str, object]:
     """
-    Algorithmic Currier threshold classifier using P_-dy and P_qo-:
+    Currier threshold classifier using P_-dy (P_qo- is reported, not classified):
       - Language A (Grounded State): P_-dy < 0.12
       - Language B (Active Flow):    P_-dy > 0.18
       - Transition / Mixed:          0.12 <= P_-dy <= 0.18
@@ -165,7 +165,11 @@ def classify_currier_mode(tokens: List[str]) -> Dict[str, object]:
 
 
 def parse_sequence(text: str) -> Dict[str, object]:
-    raw_tokens = re.split(r"[.\s,=+-]+", text.strip())
+    content_lines = [
+        line for line in text.splitlines()
+        if not line.strip().startswith("#")
+    ]
+    raw_tokens = re.split(r"[.\s,=+-]+", "\n".join(content_lines))
     tokens = [t for t in raw_tokens if clean_token(t)]
     summary = classify_currier_mode(tokens)
     summary["tokens"] = [asdict(parse_token(t)) for t in tokens]
@@ -173,14 +177,29 @@ def parse_sequence(text: str) -> Dict[str, object]:
 
 
 def main() -> None:
+    from ivtff import has_ivtff_records, parse_ivtff
+
     parser = argparse.ArgumentParser(
         description="Parse EVA Voynich text with the v2.1.1 six-slot CFG parser."
     )
     parser.add_argument(
         "--text",
         type=str,
-        default="fachys ykal ar ataiin shol shory cthres y kor sholdy",
-        help="EVA transliteration string to parse (defaults to Folio 1r Line 1).",
+        help="EVA transliteration string to parse.",
+    )
+    parser.add_argument(
+        "--input",
+        type=str,
+        help="Path to plain text or an IVTFF corpus file to parse.",
+    )
+    parser.add_argument(
+        "--transcriber",
+        default="H",
+        help="IVTFF transcriber code to select (default: H).",
+    )
+    parser.add_argument(
+        "--folio",
+        help="Optional IVTFF folio ID to parse (for example, f1r).",
     )
     parser.add_argument(
         "--json",
@@ -189,7 +208,39 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    result = parse_sequence(args.text)
+    if args.text and args.input:
+        parser.error("--text and --input are mutually exclusive")
+    if args.folio and not args.input:
+        parser.error("--folio requires an IVTFF --input file")
+
+    if args.input:
+        try:
+            with open(args.input, "r", encoding="utf-8") as corpus:
+                text = corpus.read()
+        except (OSError, UnicodeError) as exc:
+            parser.error(f"unable to read --input file: {exc}")
+        if has_ivtff_records(text):
+            try:
+                folios = parse_ivtff(text, transcriber=args.transcriber)
+            except ValueError as exc:
+                parser.error(str(exc))
+            if args.folio:
+                if args.folio not in folios:
+                    parser.error(
+                        f"folio {args.folio!r} has no records for transcriber "
+                        f"{args.transcriber!r}"
+                    )
+                text = " ".join(folios[args.folio])
+            else:
+                text = " ".join(
+                    token for tokens in folios.values() for token in tokens
+                )
+        elif args.folio:
+            parser.error("--folio can only be used with an IVTFF input file")
+    else:
+        text = args.text or "fachys ykal ar ataiin shol shory cthres y kor sholdy"
+
+    result = parse_sequence(text)
     if args.json:
         print(json.dumps(result, indent=2))
         return
