@@ -233,12 +233,12 @@ def _select_input_text(
     folio: Optional[str],
 ) -> Tuple[str, Optional[Dict[str, List[str]]]]:
     if not has_ivtff_records(input_text):
-        if folio:
+        if folio is not None:
             raise ValueError("--folio can only be used with an IVTFF input file")
         return input_text, None
 
     folios = parse_ivtff(input_text, transcriber=transcriber)
-    if folio:
+    if folio is not None:
         if folio not in folios:
             raise ValueError(
                 f"folio {folio!r} has no records for transcriber {transcriber!r}"
@@ -247,7 +247,9 @@ def _select_input_text(
     return " ".join(token for tokens in folios.values() for token in tokens), folios
 
 
+_SUMMARY_SCHEMA_VERSION = 1
 _SUMMARY_FIELDS = (
+    "schema_version",
     "folio",
     "transcriber",
     "mode",
@@ -269,6 +271,7 @@ def _summary_record(
 ) -> Dict[str, object]:
     metrics = result["metrics"]
     return {
+        "schema_version": _SUMMARY_SCHEMA_VERSION,
         "folio": folio,
         "transcriber": transcriber,
         "mode": result["mode"],
@@ -329,7 +332,9 @@ def main() -> None:
 
     if args.text is not None and args.input is not None:
         parser.error("--text and --input are mutually exclusive")
-    if args.folio and args.input is None:
+    if args.folio is not None and not args.folio:
+        parser.error("--folio must be a non-empty folio ID")
+    if args.folio is not None and args.input is None:
         parser.error("--folio requires an --input file")
 
     corpus_folios = None
@@ -344,15 +349,18 @@ def main() -> None:
         if args.transcriber is not None and not is_ivtff_input:
             parser.error("--transcriber requires an IVTFF input file")
         try:
+            selected_transcriber = (
+                args.transcriber if args.transcriber is not None else "H"
+            )
             eva_text, corpus_folios = _select_input_text(
                 corpus_text,
-                transcriber=args.transcriber or "H",
+                transcriber=selected_transcriber,
                 folio=args.folio,
             )
         except ValueError as exc:
             parser.error(str(exc))
         if is_ivtff_input:
-            input_transcriber = args.transcriber or "H"
+            input_transcriber = selected_transcriber
     elif args.text is not None:
         if args.transcriber is not None:
             parser.error("--transcriber requires an IVTFF --input file")
@@ -375,14 +383,14 @@ def main() -> None:
             records = [
                 _summary_record(
                     parse_folio(eva_text, force_mode=args.force_mode),
-                    folio=args.folio or "",
+                    folio=args.folio if args.folio is not None else "",
                     transcriber=input_transcriber,
                 )
             ]
         else:
             selected_folios = (
                 {args.folio: corpus_folios[args.folio]}
-                if args.folio
+                if args.folio is not None
                 else corpus_folios
             )
             records = [

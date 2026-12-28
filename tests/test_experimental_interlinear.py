@@ -223,10 +223,97 @@ class ExperimentalInterlinearTests(unittest.TestCase):
         self.assertEqual(completed.returncode, 2)
         self.assertIn("folio 'f2r' has no records", completed.stderr)
 
+    def test_empty_folio_and_transcriber_values_are_rejected(self):
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as corpus:
+            corpus.write("<f1r.1;H>qokedy\n")
+            corpus.flush()
+            empty_folio = subprocess.run(
+                [
+                    sys.executable,
+                    os.path.join(PROJECT_ROOT, "Voynich", "experimental_interlinear.py"),
+                    "--input",
+                    corpus.name,
+                    "--folio",
+                    "",
+                ],
+                capture_output=True,
+                text=True,
+            )
+            empty_transcriber = subprocess.run(
+                [
+                    sys.executable,
+                    os.path.join(PROJECT_ROOT, "Voynich", "experimental_interlinear.py"),
+                    "--input",
+                    corpus.name,
+                    "--transcriber",
+                    "",
+                ],
+                capture_output=True,
+                text=True,
+            )
+        self.assertEqual(empty_folio.returncode, 2)
+        self.assertIn("--folio must be a non-empty folio ID", empty_folio.stderr)
+        self.assertEqual(empty_transcriber.returncode, 2)
+        self.assertIn("single alphanumeric code", empty_transcriber.stderr)
+
+    def test_file_read_errors_are_reported_without_tracebacks(self):
+        with tempfile.TemporaryDirectory() as directory:
+            missing_path = os.path.join(directory, "missing.eva")
+            missing = subprocess.run(
+                [
+                    sys.executable,
+                    os.path.join(PROJECT_ROOT, "Voynich", "experimental_interlinear.py"),
+                    "--input",
+                    missing_path,
+                ],
+                capture_output=True,
+                text=True,
+            )
+            invalid_path = os.path.join(directory, "invalid.eva")
+            with open(invalid_path, "wb") as source:
+                source.write(b"\xff")
+            invalid_encoding = subprocess.run(
+                [
+                    sys.executable,
+                    os.path.join(PROJECT_ROOT, "Voynich", "experimental_interlinear.py"),
+                    "--input",
+                    invalid_path,
+                ],
+                capture_output=True,
+                text=True,
+            )
+        self.assertEqual(missing.returncode, 2)
+        self.assertIn("unable to read --input file", missing.stderr)
+        self.assertNotIn("Traceback", missing.stderr)
+        self.assertEqual(invalid_encoding.returncode, 2)
+        self.assertIn("unable to read --input file", invalid_encoding.stderr)
+        self.assertNotIn("Traceback", invalid_encoding.stderr)
+
+    def test_jsonl_reports_forced_and_detected_modes_separately(self):
+        completed = subprocess.run(
+            [
+                sys.executable,
+                os.path.join(PROJECT_ROOT, "Voynich", "experimental_interlinear.py"),
+                "--text",
+                "ar",
+                "--force-mode",
+                MODE_B,
+                "--format",
+                "jsonl",
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        result = json.loads(completed.stdout)
+        self.assertEqual(result["mode"], MODE_B)
+        self.assertEqual(result["detected_mode"], MODE_A)
+        self.assertTrue(result["mode_forced"])
+
     def test_csv_batch_output_has_one_row_per_selected_folio(self):
         with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as corpus:
             corpus.write(
-                "<f1r.1;H>qokedy.ar\n"
+                "<f1r.1;H>qokedy.ar.pcheol\n"
                 "<f1r.1;C>cphol\n"
                 "<f1v.1;H>cthor\n"
             )
@@ -246,10 +333,11 @@ class ExperimentalInterlinearTests(unittest.TestCase):
             )
         rows = list(csv.DictReader(io.StringIO(completed.stdout)))
         self.assertEqual([row["folio"] for row in rows], ["f1r", "f1v"])
+        self.assertEqual([row["schema_version"] for row in rows], ["1", "1"])
         self.assertEqual([row["transcriber"] for row in rows], ["H", "H"])
-        self.assertEqual([int(row["token_count"]) for row in rows], [2, 1])
+        self.assertEqual([int(row["token_count"]) for row in rows], [3, 1])
         self.assertEqual([row["mode"] for row in rows], [MODE_B, MODE_A])
-        self.assertEqual(json.loads(rows[0]["outliers"]), {})
+        self.assertEqual(json.loads(rows[0]["outliers"]), {"pcheol": 1})
 
     def test_jsonl_batch_output_has_one_json_object_per_folio(self):
         with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as corpus:
@@ -270,6 +358,7 @@ class ExperimentalInterlinearTests(unittest.TestCase):
             )
         rows = [json.loads(line) for line in completed.stdout.splitlines()]
         self.assertEqual([row["folio"] for row in rows], ["f1r", "f1v"])
+        self.assertEqual([row["schema_version"] for row in rows], [1, 1])
         self.assertEqual([row["token_count"] for row in rows], [1, 1])
 
 
