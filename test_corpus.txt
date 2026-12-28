@@ -2,7 +2,9 @@ fachys ykal ar ataiin shol shory cthres y kor sholdy
 qokedy shedy qokain shedy otedy
 otaly okeody otal okaiin
 
-# EVA text transcribed from the attached illustration
+# Illustrative hand-transcription from a user-provided illustration.
+# The source image is not included and this text is not verified against an
+# authoritative IVTFF transcription; do not treat it as corpus evidence.
 qokeody fachys ykal ar ataiin shol shory cthres y kor sholdy
 qokain sheoy chcthy qokeoy otedy qotedy bain chor ol keoy
 sholdy cthores y kor qokeoy s keoy ar cthor bain keoy

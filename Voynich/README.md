@@ -31,6 +31,12 @@ Parse the checked-in corpus:
 python3 Voynich/voynich_cfg_parser.py --input test_corpus.txt
 ```
 
+The illustrative excerpt in `test_corpus.txt` is a hand-transcription from a
+user-provided image, not an authoritative IVTFF source. The image is not
+included and the transcription has not been independently verified.
+`expected_output.txt` is the exact CLI output for the full fixture; the test
+suite checks that it remains in sync with the parser.
+
 Parse a selected transcription from an IVTFF corpus, optionally limited to a
 folio:
 

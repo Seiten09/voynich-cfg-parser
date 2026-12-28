@@ -111,6 +111,25 @@ class ParserTests(unittest.TestCase):
         self.assertEqual(result["total_tokens"], 78)
         self.assertEqual(result["valid_cfg_count"], 60)
 
+    def test_checked_in_reference_output_matches_parser_cli(self):
+        completed = subprocess.run(
+            [
+                sys.executable,
+                os.path.join(VOYNICH_DIR, "voynich_cfg_parser.py"),
+                "--input",
+                os.path.join(PROJECT_ROOT, "test_corpus.txt"),
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        with open(
+            os.path.join(PROJECT_ROOT, "expected_output.txt"),
+            encoding="utf-8",
+        ) as reference:
+            expected_output = reference.read()
+        self.assertEqual(completed.stdout, expected_output)
+
     def test_ivtff_cli_transcriber_and_folio_selection(self):
         with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as corpus:
             corpus.write(
@@ -147,6 +166,23 @@ class ParserTests(unittest.TestCase):
             )
             self.assertEqual(missing.returncode, 2)
             self.assertIn("available codes: C, H", missing.stderr)
+
+    def test_control_benchmark_repeats_with_fixed_seed(self):
+        command = [
+            sys.executable,
+            os.path.join(VOYNICH_DIR, "audit_controls.py"),
+            "--trials",
+            "10",
+            "--seed",
+            "42",
+        ]
+        first = subprocess.run(
+            command, check=True, capture_output=True, text=True
+        )
+        second = subprocess.run(
+            command, check=True, capture_output=True, text=True
+        )
+        self.assertEqual(first.stdout, second.stdout)
 
     def test_folio_option_requires_input_file(self):
         completed = subprocess.run(
