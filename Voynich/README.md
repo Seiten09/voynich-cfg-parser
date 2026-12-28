@@ -7,6 +7,8 @@ negative-control scripts for the manuscript's EVA transliterations.
 * `voynich_cfg_parser.py` — Main parser and Currier threshold classifier.
 * `audit_table1.py` — Folio-level and optional external-IVTFF audit.
 * `audit_controls.py` — Shuffle and natural-language control benchmarks.
+* `experimental_interlinear.py` — Separate experimental morphology/gloss prototype.
+* `experimental_ruleset.cfg` — Human-readable reference for the experimental grammar.
 * `../ruleset.cfg` — Human-readable reference grammar.
 * `../test_corpus.txt` — Small, checked-in parser input corpus.
 * `../expected_output.txt` — Plain-text reference output for that corpus.
@@ -59,6 +61,33 @@ Run the test suite:
 ```bash
 python3 -m unittest discover -s tests -v
 ```
+
+### Experimental interlinear prototype
+
+This separate prototype applies its own six-slot grammar and two-metric
+Mode A/B thresholds. It does not change the main parser or its audit results.
+Run its example with:
+
+```bash
+cd Voynich
+python3 experimental_interlinear.py
+```
+
+The API is `parse_folio(eva_text, force_mode=None)`. It accepts plain
+alphabetic EVA tokens separated by whitespace or `. , = + -`; it rejects
+annotations and other unrecognized characters rather than silently deleting
+them. Preprocess IVTFF markup and annotations before parsing. `force_mode`
+accepts only `MODE_A` or `MODE_B`; hybrid and unknown modes do not receive a
+mode-specific gloss. Tier 3 lexicon entries are explicitly speculative and
+are not translations. No Tier 4 interpretation is produced.
+
+Mode percentages use all parsed tokens as the denominator. Mode A requires
+`P_-dy < 5%` and `P_qo- < 3%`; Mode B requires `P_-dy >= 12%` and
+`P_qo- >= 8%`; all other non-empty cases are hybrid. When a token has more
+than one legal segmentation, the prototype prefers the longest core, then the
+fewest optional slots, then the fixed slot-option order in the implementation.
+The segmentation policy is mechanical and reproducible, not evidence that the
+proposed morphology or glosses are historically correct.
 
 ## Scope and Interpretation
 
