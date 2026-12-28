@@ -134,8 +134,8 @@ def generate_markov_text(tokens, n_tokens, rng):
 
 
 def run_benchmark(voynich_tokens, label: str, trials: int = 1000, seed: int = 42):
-    if trials < 1:
-        raise ValueError("trials must be at least 1")
+    if trials < 2:
+        raise ValueError("trials must be at least 2")
     if not voynich_tokens:
         raise ValueError("cannot benchmark an empty corpus")
 
@@ -149,8 +149,10 @@ def run_benchmark(voynich_tokens, label: str, trials: int = 1000, seed: int = 42
         shuf = shuffle_within_words(voynich_tokens, rng)
         shuffle_rates.append(evaluate_corpus(shuf)["cfg_rate"])
     shuf_mean = round(statistics.mean(shuffle_rates), 2)
-    shuf_sd = round(statistics.stdev(shuffle_rates), 2) if trials > 1 else 0.0
-    z_score = round((real_stats["cfg_rate"] - shuf_mean) / (shuf_sd if shuf_sd > 0 else 1.0), 2)
+    shuf_sd = round(statistics.stdev(shuffle_rates), 2)
+    z_label = "z = N/A" if shuf_sd == 0 else "z = " + (
+        f"{round((real_stats['cfg_rate'] - shuf_mean) / shuf_sd, 2):+}"
+    )
 
     markov_n = min(len(voynich_tokens) * 5, 50000)
     markov_tokens = generate_markov_text(voynich_tokens, markov_n, rng)
@@ -159,7 +161,7 @@ def run_benchmark(voynich_tokens, label: str, trials: int = 1000, seed: int = 42
     german_stats = evaluate_corpus(GERMAN_RECIPE_CONTROL)
 
     rows = [
-        (label, real_stats["total"], f"{real_stats['cfg_rate']}%", f"{real_stats['dy_rate']}%", f"{real_stats['qo_rate']}%", f"z = {z_score:+}"),
+        (label, real_stats["total"], f"{real_stats['cfg_rate']}%", f"{real_stats['dy_rate']}%", f"{real_stats['qo_rate']}%", z_label),
         (f"Intra-Word Char Shuffle ({trials}x)", real_stats["total"], f"{shuf_mean}% +/- {shuf_sd}%", "N/A", "N/A", "Null Baseline"),
         ("1st-Order Markov Voynichese", markov_stats["total"], f"{markov_stats['cfg_rate']}%", f"{markov_stats['dy_rate']}%", f"{markov_stats['qo_rate']}%", "Synthetic Control"),
         ("Medieval Latin Prose (Vulgate)", latin_stats["total"], f"{latin_stats['cfg_rate']}%", f"{latin_stats['dy_rate']}%", f"{latin_stats['qo_rate']}%", "Natural Lang Control"),
@@ -204,8 +206,8 @@ def main():
     )
     args = parser.parse_args()
 
-    if args.trials < 1:
-        parser.error("--trials must be at least 1")
+    if args.trials < 2:
+        parser.error("--trials must be at least 2")
 
     if args.corpus:
         try:

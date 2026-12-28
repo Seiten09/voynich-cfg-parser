@@ -2,6 +2,8 @@ import os
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
 
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -66,12 +68,18 @@ class IvtffTests(unittest.TestCase):
                 load_ivtff_by_folio(missing, transcriber="H")
 
     def test_benchmark_rejects_invalid_trial_count_and_empty_input(self):
-        with self.assertRaisesRegex(ValueError, "trials must be at least 1"):
+        with self.assertRaisesRegex(ValueError, "trials must be at least 2"):
             run_benchmark(["qokedy"], label="test", trials=0)
         with self.assertRaisesRegex(ValueError, "empty corpus"):
             run_benchmark([], label="test")
         with self.assertRaisesRegex(ValueError, "no usable tokens"):
             run_benchmark(["!!!", "..."], label="test")
+
+    def test_benchmark_reports_na_for_zero_shuffle_variance(self):
+        output = StringIO()
+        with redirect_stdout(output):
+            run_benchmark(["a", "a"], label="test", trials=2, seed=42)
+        self.assertIn("z = N/A", output.getvalue())
 
 
 if __name__ == "__main__":
