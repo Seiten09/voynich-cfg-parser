@@ -22,4 +22,40 @@ python parser.py --rules ruleset.cfg --input test_corpus.txt
 
 ## Citation & Archiving
 If you use this ruleset or code, please cite the archived release via Zenodo:
-`[Insert Zenodo DOI badge or citation here after minting]`
+https://zenodo.org/badge/github/1514764057
+.svg<img width="193" height="20" alt="1514764057" src="https://github.com/user-attachments/assets/e3dce6be-cc88-43aa-894a-b62168604be0" />
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="193.0" height="20">
+        <linearGradient id="b" x2="0" y2="100%">
+            <stop offset="0" stop-color="#bbb" stop-opacity=".1"/>
+            <stop offset="1" stop-opacity=".1"/>
+        </linearGradient>
+        <mask id="a" width="193.0" height="20">
+            <rect width="193.0" height="20" rx="3"
+            fill="#fff"/>
+        </mask>
+        <g mask="url(#a)">
+            <path fill="#555" d="M0 0h31.0v20H0z" />
+            <path fill="#007ec6"
+            d="M31.0 0h162.0v20H31.0z"
+            />
+            <path fill="url(#b)" d="M0 0h193.0v20H0z" />
+        </g>
+        <g fill="#fff" text-anchor="middle" font-family="DejaVu Sans,
+        Verdana,Geneva,sans-serif" font-size="11">
+            <text x="16.0" y="15" fill="#010101"
+            fill-opacity=".3">
+                DOI
+            </text>
+            <text x="16.0" y="14">
+                DOI
+            </text>
+            <text x="111.5"
+            y="15" fill="#010101" fill-opacity=".3">
+                10.5281/zenodo.25709376
+            </text>
+            <text x="111.5" y="14">
+                10.5281/zenodo.25709376
+            </text>
+        </g>
+    </svg>
