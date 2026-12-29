@@ -1,8 +1,13 @@
-# voynich-cfg-parser
+# voynich-cfg-parser (`v2.2.1`)
 
-Python tools for evaluating deterministic EVA text patterns in the Voynich
-Manuscript.
+[![CI Status](https://github.com)](https://github.com)
+[![DOI](https://zenodo.org)](https://doi.org)
 
-See [`Voynich/README.md`](Voynich/README.md) for installation and usage.
+Deterministic, zero-dependency Python 3.8+ tools for evaluating six-slot EVA text patterns and Currier Mode A/B shifts in the Voynich Manuscript (Beinecke MS 408).
 
-![Voynich six-slot CFG word anatomy](docs/voynich-six-slot-cfg.svg)
+See [Voynich/README.md](Voynich/README.md) for full installation, CLI usage, and reproducibility documentation.
+
+### Voynich Six-Slot CFG Word Anatomy (`v2.2.1`)
+* `[Prefix] + [Mantle] + [Gallows] + [Core] + [Tally] + [Suffix]`
+* Example 1: `qo` (`Prefix`) + `k` (`Gallows`) + `e` (`Core`) + `dy` (`Suffix`) → `qokedy`
+* Example 2: `shol` (`Core`) + `dy` (`Suffix`) → `sholdy`
