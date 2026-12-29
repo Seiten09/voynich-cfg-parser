@@ -41,6 +41,6 @@ python3 Voynich/experimental_interlinear.py --input ZL3b-n.txt --transcriber H -
 # Run folio coverage and Monte Carlo shuffle audits
 python3 Voynich/audit_table1.py
 python3 Voynich/audit_controls.py --trials 1000 --seed 42
-[![CI Status](https://github.com)](https://github.com)
+
 # Run the full test suite
 python3 -m unittest discover -s tests -v
