@@ -1,6 +1,6 @@
 # voynich-cfg-parser (`v2.2.1`)
 
-[![CI Status](https://github.com/Seiten09/voynich-cfg-parser)](https://github.com/Seiten09/voynich-cfg-parser)
+[![Tests](https://github.com/Seiten09/voynich-cfg-parser/actions/workflows/tests.yml/badge.svg)](https://github.com/Seiten09/voynich-cfg-parser/actions/workflows/tests.yml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25709376.svg)](https://doi.org)
 
 Deterministic, zero-dependency Python 3.8+ tools for evaluating six-slot EVA text patterns and Currier Mode A/B shifts in the Voynich Manuscript (Beinecke MS 408).
