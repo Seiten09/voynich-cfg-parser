@@ -1,10 +1,9 @@
 # Voynich CFG Parser (`v2.2.1`)
-
 [![CI Status](https://github.com)](https://github.com)
 [![DOI](https://zenodo.org)](https://doi.org)
 
 Deterministic, zero-dependency Python 3.8+ parser, Currier Mode A/B classifier, and Monte Carlo audit suite for Voynich Manuscript (Beinecke MS 408) EVA transliterations.
-
+![Voynich Six-Slot CFG Word Anatomy](slot_anatomy.svg)
 ## What's New in `v2.2.1`
 
 - **Expanded Terminal Vocabularies:** Added `eol`, `achy`, `ore`, `re`, and `aiin` to `[Core]` and `ny` to `[Suffix]` across `voynich_cfg_parser.py`, `experimental_interlinear.py`, `ruleset.cfg`, and `experimental_ruleset.cfg` (`schema_version = 2.2.1`).
