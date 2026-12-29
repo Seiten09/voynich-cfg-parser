@@ -9,7 +9,7 @@ Deterministic, zero-dependency Python 3.8+ parser, Currier Mode A/B classifier, 
 
 - **Expanded Terminal Vocabularies:** Added `eol`, `achy`, `ore`, `re`, and `aiin` to `[Core]` and `ny` to `[Suffix]` across `voynich_cfg_parser.py`, `experimental_interlinear.py`, `ruleset.cfg`, and `experimental_ruleset.cfg` (`schema_version = 2.2.1`).
 - **Compound & Bench-Gallows Coverage:** Eliminated false `UNMAPPED_OUTLIER` flags on compound words (`sholdy`, `shory`, `fachys`), embedded bench-gallows clusters (`cthor`, `cthres`, `cthores`, `chcthy`), and multi-tally diagram strings (`dkeoliiidy`, `qokaiiny`).
-- **Automated CI Verification:** Added `.github/workflows/ci.yml` to run `unittest` regression checks, byte-deterministic `--manifest` verification, and audit smoke tests on Python 3.8–3.12.
+- **Automated CI Verification:** Added `.github/workflows/tests.yml` to run `unittest` regression checks, byte-deterministic `--manifest` verification, and audit smoke tests on Python 3.9–3.13.
 
 ## Project Layout
 
@@ -42,6 +42,6 @@ python3 Voynich/experimental_interlinear.py --input ZL3b-n.txt --transcriber H -
 # Run folio coverage and Monte Carlo shuffle audits
 python3 Voynich/audit_table1.py
 python3 Voynich/audit_controls.py --trials 1000 --seed 42
-
+[![CI Status](https://github.com)](https://github.com)
 # Run the full test suite
 python3 -m unittest discover -s tests -v
