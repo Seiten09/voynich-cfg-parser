@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+title: "voynich-cfg-parser: Deterministic Six-Slot Context-Free Grammar and Negative-Control Audit Suite for Beinecke MS 408"
+message: "If you use this software or ruleset in your research, please cite both the software archive and the companion methodological study below."
+type: software
+authors:
+* family-names: "Catalan" given-names: "Erik" orcid: https://orcid.org/0009-0009-2218-6583 version: 2.2.1 date-released: 2026-12-29 doi: 10.5281/zenodo.25709376 url: https://github.com/Seiten09/voynich-cfg-parser repository-code: https://github.com/Seiten09/voynich-cfg-parser license: MIT abstract: "A zero-dependency Python 3.8+ deterministic six-slot Context-Free Grammar (CFG) parser, interlinear segmenter, and seeded Monte Carlo negative-control audit suite for structural morphology analysis of the Voynich Manuscript (Beinecke MS 408)." keywords:
+* voynich-manuscript
+* beinecke-ms-408
+* context-free-grammar
+* computational-linguistics
+* morphological-analysis
+* python references:
+* type: article title: "A Deterministic Dual-Mode Context-Free Grammar for the Voynich Manuscript (Beinecke MS 408)" authors:
+    * family-names: "Catalan" given-names: "Erik" orcid: https://orcid.org/0009-0009-2218-6583 doi: 10.5281/zenodo.25721567 year: 2026
