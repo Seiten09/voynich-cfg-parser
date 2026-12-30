@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Reproducible provenance for the primary parser."""
 
 import os

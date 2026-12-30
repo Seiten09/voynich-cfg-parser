@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Helpers for selecting and tokenizing IVTFF transcriptions."""
 
 import re

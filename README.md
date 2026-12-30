@@ -6,6 +6,9 @@
 Deterministic, zero-dependency Python 3.8+ tools for evaluating six-slot EVA text patterns and Currier Mode A/B shifts in the Voynich Manuscript (Beinecke MS 408). Version `v4.2.2` adds a conservative blind semantic validation pipeline and a 30-seed H-corpus dictionary-shuffle negative-control benchmark.
 
 See [Voynich/README.md](Voynich/README.md) for CLI usage, regression examples, and benchmark instructions.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for testing and reproducibility guidance,
+and [CHANGELOG.md](CHANGELOG.md) for release history.
+The companion study is [*Walking Out of the Dark Wood*](https://doi.org/10.5281/zenodo.25721567).
 
 ## Highlights
 
@@ -60,9 +63,35 @@ The score is the unweighted mean across scorable folios of the probability that
 two distinct mapped core tokens share a domain. The null randomly permutes
 domain assignments across mapped cores, assuming those core labels are
 exchangeable under the null; the empirical p-value is upper-tailed with a +1
-correction. See `core_domains.sources.json` for the source and rationale for
-each mapped label. These internal gloss hypotheses do not constitute independent
-semantic evidence; treat the result as exploratory.
+correction. With `--exact`, up to eight scored cores can instead be enumerated
+over all permutations; the upper-tail proportion then uses no +1 correction.
+Repeated tags retain their permutation multiplicities, and an undefined
+zero-variance z-score is reported as JSON `null`. See
+`core_domains.sources.json` for the source and rationale for each mapped
+label. These internal gloss hypotheses do not constitute independent semantic
+evidence; treat the result as exploratory.
+
+To reproduce the historical 30-seed H-corpus run and its exact null:
+
+```sh
+python scripts/reproduce_h_corpus_benchmark.py --output h_corpus_benchmark.json
+```
+
+The script checks the hashes of the archived H-subset fixture and mapping,
+parses the fixture, and records the per-seed results and implementation hashes.
+Use `--source PATH` to additionally verify the selection against either pinned
+Latin-1 source. The fixture is a filtered Landini--Stolfi interlinear
+transcription (H transcriber), attributed to Gabriel Landini, Jorge Stolfi and
+the original transcribers; the corresponding VCAT source is documented as
+[CC0-1.0](https://github.com/noah-chelednik/voynich-data/blob/ecd4c8145524d90373535ea3d1617d8190dc8208/docs/SOURCES_LICENSE.md).
+The historical mirror's SHA-256 is
+`ab6f89c1e33352c030e9c9a81ff494b1743e9af3a3a59b95e37c979e39267f21`;
+the [VCAT copy](https://github.com/noah-chelednik/voynich-data/blob/ecd4c8145524d90373535ea3d1617d8190dc8208/data_sources/cache/latin-1/LSI_ivtff_0d.txt)
+has SHA-256 `3f3f2af18cde10efe75c582f49b07b651c3397022fcbfa5854fecc424c121afa`.
+Both produce the checked-in fixture (SHA-256
+`1317e0d4bde63bbffb4f5e784cfd43763c3e7cd33f93a021e0213a2de2373a06`)
+under the script's filtering rules. These selected records are not a
+representative or held-out corpus.
 
 ![Voynich Six-Slot CFG Word Anatomy](Voynich/slot_anatomy.svg)
 

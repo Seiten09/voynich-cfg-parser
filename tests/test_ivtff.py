@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 import hashlib
 import json
 import os
@@ -42,7 +43,8 @@ class IvtffTests(unittest.TestCase):
             parse_ivtff(SAMPLE_IVTFF, transcriber="Z")
 
     def test_audit_loaders_share_transcriber_selection(self):
-        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as corpus:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", delete=False) as corpus:
+            self.addCleanup(os.unlink, corpus.name)
             corpus.write(SAMPLE_IVTFF)
             corpus.flush()
             self.assertEqual(
@@ -147,6 +149,26 @@ class IvtffTests(unittest.TestCase):
         self.assertEqual(parse_ivtff(text, folio="f1r"), {"f1r": ["qokedy", "shedy"]})
         with self.assertRaisesRegex(ValueError, "line 3"):
             parse_ivtff(text)
+
+    def test_primary_cli_warns_about_removed_inline_markup(self):
+        with tempfile.TemporaryDirectory() as directory:
+            corpus = os.path.join(directory, "uncertain.ivtff")
+            with open(corpus, "w", encoding="utf-8") as source:
+                source.write(
+                    "<f1r.1;H>qok[?]edy\n"
+                    "<f1r.1;C>qok[other]edy\n"
+                    "<f1v.1;H>qok[elsewhere]edy\n"
+                )
+            result = subprocess.run(
+                [sys.executable, os.path.join(VOYNICH_DIR, "voynich_cfg_parser.py"),
+                 "--input", corpus, "--folio", "f1r", "--format", "json"],
+                check=True, capture_output=True, text=True,
+            )
+            self.assertEqual(json.loads(result.stdout)["tokens"][0]["token"], "qokedy")
+            self.assertIn("IVTFF normalization at <f1r.1;H>", result.stderr)
+            self.assertIn("[?]", result.stderr)
+            self.assertNotIn("[other]", result.stderr)
+            self.assertNotIn("[elsewhere]", result.stderr)
 
     def test_all_clis_reject_ambiguous_transcription(self):
         with tempfile.TemporaryDirectory() as directory:

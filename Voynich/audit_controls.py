@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """
 audit_controls.py
 Negative-Control & Shuffle Benchmark Suite for the Currier-Stolfi-CFG (v4.1.0)

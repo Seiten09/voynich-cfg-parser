@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """Blind semantic validation audit for voynich-cfg-parser outputs.
 
 Input: the parser's JSON result object (with a flat "tokens" array), or its
@@ -13,7 +14,9 @@ Stage 4 runs a dictionary-shuffle null test over the real folios.
 import argparse
 import csv
 import hashlib
+import itertools
 import json
+import math
 import os
 import random
 import statistics
@@ -179,29 +182,42 @@ def permute_lexicon(lexicon, rng):
     return dict(zip(cores, tags))
 
 
-def null_test(folios, lexicon, trials, seed):
+def null_test(folios, lexicon, trials, seed, exact=False):
     if trials < 1:
         raise ValueError("trials must be at least 1")
     if not lexicon:
         raise ValueError("no interpreted cores available for scoring")
+    if exact and len(lexicon) > 8:
+        raise ValueError("exact enumeration supports at most 8 scored cores")
     rng = random.Random(seed)
     all_counts = [folio_core_counts(f) for f in folios]
     scored = [c for c in all_counts if coherence(c, lexicon) is not None]
     if not scored:
         raise ValueError("no folios contain at least two scored core tokens")
     observed = mean_coherence(scored, lexicon)
-    null = [mean_coherence(scored, permute_lexicon(lexicon, rng)) for _ in range(trials)]
+    if exact:
+        cores = sorted(lexicon)
+        tags = [lexicon[core] for core in cores]
+        null = [
+            mean_coherence(scored, dict(zip(cores, permutation)))
+            for permutation in itertools.permutations(tags)
+        ]
+    else:
+        null = [mean_coherence(scored, permute_lexicon(lexicon, rng)) for _ in range(trials)]
     mean = statistics.fmean(null) if null else 0.0
     sd = statistics.pstdev(null) if len(null) > 1 else 0.0
-    z = (observed - mean) / sd if sd > 0 else 0.0
+    z = (observed - mean) / sd if sd > 0 else None
     ge = sum(1 for v in null if v >= observed - 1e-12)
     return {
         "observed_coherence": round(observed, 12),
         "null_mean": round(mean, 12),
         "null_std": round(sd, 12),
-        "z_score": round(z, 9),
-        "empirical_p_value": (ge + 1) / (trials + 1),
-        "trials": trials,
+        "z_score": round(z, 9) if z is not None else None,
+        "empirical_p_value": ge / len(null) if exact else (ge + 1) / (trials + 1),
+        "trials": len(null),
+        "requested_trials": trials,
+        "exact_enumeration": exact,
+        "total_permutations": math.factorial(len(lexicon)) if exact else None,
         "folios_scored": len(scored),
         "folios_excluded_insufficient_tagged_tokens": len(all_counts) - len(scored),
     }
@@ -214,7 +230,7 @@ def write_json(path, obj):
 
 
 def run(parsed_path, lexicon_path, out_dir, seed=42, trials=1000,
-        include_uninterpreted=False):
+        include_uninterpreted=False, exact=False):
     os.makedirs(out_dir, exist_ok=True)
     folios = load_folios(parsed_path)
     full_lexicon = load_lexicon(lexicon_path)
@@ -240,7 +256,7 @@ def run(parsed_path, lexicon_path, out_dir, seed=42, trials=1000,
             "blinded_eval_set_sha256": sha256_file(blinded_path),
             "unblind_key_sha256": sha256_file(key_path),
         },
-        "stage4": null_test(folios, lexicon, trials, seed),
+        "stage4": null_test(folios, lexicon, trials, seed, exact=exact),
         "scoring": {
             "include_uninterpreted": include_uninterpreted,
             "cores": [
@@ -266,6 +282,10 @@ def main(argv=None):
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--trials", type=int, default=1000)
     p.add_argument(
+        "--exact", action="store_true",
+        help="Enumerate all assignments for at most 8 scored cores instead of sampling.",
+    )
+    p.add_argument(
         "--include-uninterpreted",
         action="store_true",
         help="Include cores tagged uninterpreted_core in the coherence test (not recommended).",
@@ -275,7 +295,7 @@ def main(argv=None):
         p.error("--trials must be at least 1")
     try:
         report = run(a.parsed, a.lexicon, a.out_dir, a.seed, a.trials,
-                     a.include_uninterpreted)
+                     a.include_uninterpreted, a.exact)
     except ValueError as exc:
         p.error(str(exc))
     json.dump(report, sys.stdout, indent=2, sort_keys=True)

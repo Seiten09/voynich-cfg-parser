@@ -1,0 +1,6 @@
+tests/fixtures/lsi_h_eligible.txt -text
+core_domains.json text eol=lf
+audit_semantic_blind.py text eol=lf
+Voynich/*.py text eol=lf
+scripts/reproduce_h_corpus_benchmark.py text eol=lf
+paper/h_corpus_benchmark.json text eol=lf

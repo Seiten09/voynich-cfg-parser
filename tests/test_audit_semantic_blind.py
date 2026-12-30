@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 import csv
 import json
 import os
@@ -118,6 +119,52 @@ class Tests(unittest.TestCase):
         self.assertEqual(A.coherence(Counter({"a": 2, "b": 1}), LEX), 1.0)
         self.assertEqual(A.coherence(Counter({"a": 1, "c": 1}), LEX), 0.0)
         self.assertIsNone(A.coherence(Counter({"a": 1}), LEX))
+
+    def test_exact_null_enumerates_duplicate_tags_with_correct_weights(self):
+        folios = [{"folio": "f1r", "section": "", "lines": [[tok("a"), tok("b")]]}]
+        lexicon = {"a": "X", "b": "X", "c": "Y"}
+        result = A.null_test(folios, lexicon, 1000, 42, exact=True)
+        self.assertEqual(result, A.null_test(folios, lexicon, 1000, 7, exact=True))
+        self.assertTrue(result["exact_enumeration"])
+        self.assertEqual(result["total_permutations"], 6)
+        self.assertEqual(result["trials"], 6)
+        self.assertEqual(result["requested_trials"], 1000)
+        self.assertEqual(result["observed_coherence"], 1)
+        self.assertAlmostEqual(result["null_mean"], 1 / 3)
+        self.assertAlmostEqual(result["null_std"], (2 / 9) ** 0.5)
+        self.assertAlmostEqual(result["empirical_p_value"], 1 / 3)
+        self.assertAlmostEqual(result["z_score"], 2 ** 0.5)
+
+    def test_degenerate_null_has_undefined_z_score(self):
+        folios = [{"folio": "f1r", "section": "", "lines": [[tok("a"), tok("a")]]}]
+        for exact in (False, True):
+            result = A.null_test(folios, {"a": "X"}, 10, 42, exact=exact)
+            self.assertEqual(result["null_std"], 0)
+            self.assertIsNone(result["z_score"])
+            self.assertEqual(result["empirical_p_value"], 1)
+
+    def test_exact_size_limit_and_monte_carlo_fallback(self):
+        folios = [{"folio": "f1r", "section": "", "lines": [[tok("a"), tok("b")]]}]
+        lexicon = {chr(97 + i): str(i % 2) for i in range(9)}
+        with self.assertRaisesRegex(ValueError, "at most 8 scored cores"):
+            A.null_test(folios, lexicon, 10, 42, exact=True)
+        result = A.null_test(folios, lexicon, 10, 42)
+        self.assertFalse(result["exact_enumeration"])
+        self.assertIsNone(result["total_permutations"])
+        self.assertEqual(result["trials"], 10)
+
+    def test_cli_exact_mode(self):
+        output = os.path.join(self.tmp.name, "exact")
+        subprocess.run(
+            [sys.executable, A.__file__, "--parsed", self.parsed, "--lexicon", self.lex,
+             "--out-dir", output, "--trials", "10", "--exact"],
+            check=True, capture_output=True, text=True,
+        )
+        with open(os.path.join(output, "audit_report.json"), encoding="utf-8") as fh:
+            result = json.load(fh)["stage4"]
+        self.assertTrue(result["exact_enumeration"])
+        self.assertEqual(result["total_permutations"], 120)
+        self.assertEqual(result["trials"], 120)
 
     def test_uninterpreted_cores_are_excluded_unless_explicitly_included(self):
         lexicon = {"a": "X", "b": "uninterpreted_core", "c": "Y"}

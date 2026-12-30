@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Helpers for writing deterministic run provenance manifests."""
 
 import hashlib

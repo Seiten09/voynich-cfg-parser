@@ -1,8 +1,10 @@
+# SPDX-License-Identifier: MIT
 """Token ingestion and record serialization for the primary parser."""
 
 import csv
 import io
 import json
+import logging
 import re
 
 from ivtff import clean_ivtff_line, parse_ivtff
@@ -11,6 +13,7 @@ FIELDS = ("locus", "token", "status", "prefix", "mantle", "gallows",
           "core", "tally", "suffix", "failure_reason")
 RECORD = re.compile(r"^<(f\d+[rv]\d*)\.([^>]*);([A-Za-z0-9])>\s*(.*)$")
 TAGS = re.compile(r"<[^>]*>|\[[^\]]*\]|\{[^}]*\}")
+LOGGER = logging.getLogger(__name__)
 
 
 def plain_records(text, clean_token):
@@ -28,6 +31,11 @@ def ivtff_records(text, transcriber, folio):
     for line in text.splitlines():
         match = RECORD.match(line.strip())
         if match:
+            page, locus, code, transcription = match.groups()
+            removed = TAGS.findall(transcription)
+            if removed and code == transcriber and (folio is None or folio == page):
+                LOGGER.warning("IVTFF normalization at <%s.%s;%s>: removed %r",
+                               page, locus, code, removed)
             prefix, transcription = line.split(">", 1)
             line = prefix + ">" + TAGS.sub("", transcription).split("#", 1)[0]
         lines.append(line)
