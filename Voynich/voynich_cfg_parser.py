@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-voynich_cfg_parser.py (v4.0.1)
+voynich_cfg_parser.py (v4.1.0)
 Deterministic Six-Slot Context-Free Grammar (CFG) Parser and Algorithmic Currier
 Language A/B Threshold Classifier for Beinecke MS 408 (The Voynich Manuscript).
 
@@ -10,6 +10,8 @@ License: MIT
 """
 
 import argparse
+import contextlib
+import io
 import json
 import os
 import re
@@ -17,10 +19,8 @@ from dataclasses import dataclass, asdict
 from typing import Dict, List, Optional
 
 from run_manifest import (
-    create_run_manifest,
     read_utf8_file,
     sha256_text,
-    write_run_manifest,
 )
 
 PREFIXES = ("qo", "o", "y", "d", "a")
@@ -65,6 +65,7 @@ class TokenParse:
     tally: Optional[str] = None
     suffix: Optional[str] = None
     is_bridge: bool = False
+    failure_reason: Optional[str] = None
 
 
 def clean_token(raw_token: str) -> str:
@@ -85,16 +86,39 @@ def is_valid_cfg_match(token: str) -> bool:
     return bool(m.group("core"))
 
 
+def diagnose_failure(token: str) -> str:
+    """Classify a failed match by the furthest reachable grammar stage."""
+    positions = {0}
+    reached = []
+    for options in (PREFIXES, MANTLES, GALLOWS, CORES, TALLIES, SUFFIXES):
+        matched = {pos + len(option) for pos in positions for option in options
+                   if token.startswith(option, pos)}
+        reached.append(bool(matched))
+        positions = matched if options is CORES else positions | matched
+    if reached[3]:
+        return "invalid_suffix_transition"
+    if reached[2]:
+        return "invalid_core_transition"
+    if reached[0] or reached[1]:
+        return "invalid_gallows_transition"
+    if token and token[0] not in {option[0] for options in (PREFIXES, MANTLES, GALLOWS, CORES)
+                                  for option in options}:
+        return "invalid_prefix_transition"
+    return "invalid_core_transition"
+
+
 def parse_token(raw_token: str) -> TokenParse:
     t = clean_token(raw_token)
     if not t:
-        return TokenParse(token=raw_token, is_valid_cfg=False, status="EMPTY")
+        return TokenParse(token=raw_token, is_valid_cfg=False, status="EMPTY",
+                          failure_reason="empty_token")
 
     if t in STANDALONE_DELIMITERS:
         return TokenParse(
             token=t,
             is_valid_cfg=False,
             status="STANDALONE_DELIMITER_UNMAPPED_OUTLIER",
+            failure_reason="standalone_delimiter",
         )
 
     m = CFG_REGEX.match(t)
@@ -103,6 +127,7 @@ def parse_token(raw_token: str) -> TokenParse:
             token=t,
             is_valid_cfg=False,
             status="UNMAPPED_OUTLIER",
+            failure_reason=diagnose_failure(t),
         )
 
     return TokenParse(
@@ -126,7 +151,7 @@ def classify_currier_mode(tokens: List[str]) -> Dict[str, object]:
       - Language B (Active Flow):    P_-dy > 0.18
       - Transition / Mixed:          0.12 <= P_-dy <= 0.18
     """
-    cleaned = [clean_token(tok) for tok in tokens]
+    cleaned = [clean_token(tok) or tok for tok in tokens]
     cleaned = [t for t in cleaned if t]
     n = len(cleaned)
     if n == 0:
@@ -186,10 +211,13 @@ def parse_sequence(text: str) -> Dict[str, object]:
 
 
 def main() -> None:
-    from ivtff import has_ivtff_records, parse_ivtff
+    from ivtff import has_ivtff_records
+    from io_adapter import ivtff_records, plain_records, serialize_records
+    from provenance import create_manifest, seeded_rng, write_run_manifest
+    from stats_controls import null_controls, outlier_summary
 
     parser = argparse.ArgumentParser(
-        description="Parse EVA Voynich text with the v4.0.1 six-slot CFG parser."
+        description="Parse EVA Voynich text with the v4.1.0 six-slot CFG parser."
     )
     parser.add_argument(
         "--text",
@@ -218,8 +246,18 @@ def main() -> None:
         action="store_true",
         help="Output full slot-by-slot parse as formatted JSON.",
     )
+    parser.add_argument("--seed", type=int, default=42, help="Random seed (default: 42).")
+    parser.add_argument("--null-trials", type=int, default=0,
+                        help="Number of trials per null baseline (default: 0).")
+    parser.add_argument("--format", choices=("txt", "json", "csv", "tsv"),
+                        default=None, help="Output format (default: txt).")
+    parser.add_argument("--output", help="Write output to a file instead of stdout.")
     args = parser.parse_args()
 
+    if args.null_trials < 0:
+        parser.error("--null-trials must be non-negative")
+    if args.json and args.format not in (None, "json"):
+        parser.error("--json cannot be combined with a non-JSON --format")
     if args.text is not None and args.input is not None:
         parser.error("--text and --input are mutually exclusive")
     if args.transcriber is not None and not args.transcriber:
@@ -240,9 +278,7 @@ def main() -> None:
                 input_transcriber = (
                     args.transcriber if args.transcriber is not None else "H"
                 )
-                folios = parse_ivtff(
-                    text, transcriber=input_transcriber, folio=args.folio
-                )
+                folios, input_records = ivtff_records(text, input_transcriber, args.folio)
             except ValueError as exc:
                 parser.error(str(exc))
             if args.folio is not None:
@@ -251,15 +287,12 @@ def main() -> None:
                         f"folio {args.folio!r} has no records for transcriber "
                         f"{input_transcriber!r}"
                     )
-                text = " ".join(folios[args.folio])
-            else:
-                text = " ".join(
-                    token for tokens in folios.values() for token in tokens
-                )
         elif args.folio is not None:
             parser.error("--folio can only be used with an IVTFF input file")
         elif args.transcriber is not None:
             parser.error("--transcriber requires an IVTFF input file")
+        else:
+            input_records = plain_records(text, clean_token)
         input_kind = "file"
         input_name = args.input
     else:
@@ -273,37 +306,89 @@ def main() -> None:
             input_kind = "built-in"
         input_sha256 = sha256_text(text)
         input_name = None
+        input_records = plain_records(text, clean_token)
 
-    result = parse_sequence(text)
-    if args.manifest is not None:
-        implementation_files = [
-            __file__,
-            os.path.join(os.path.dirname(__file__), "ivtff.py"),
-            os.path.join(os.path.dirname(os.path.dirname(__file__)), "ruleset.cfg"),
-        ]
+    tokens = [token for _, token in input_records]
+    result = classify_currier_mode(tokens)
+    result["tokens"] = []
+    for locus, token in input_records:
+        record = asdict(parse_token(token))
+        record["locus"] = locus
+        result["tokens"].append(record)
+    result["outliers"] = outlier_summary(result["tokens"])
+    if args.null_trials:
         try:
-            manifest = create_run_manifest(
-                program_path=__file__,
-                input_kind=input_kind,
-                input_sha256=input_sha256,
-                input_name=input_name,
-                transcriber=input_transcriber,
-                folio=args.folio,
-                options={"json": args.json},
-                source_paths=implementation_files,
+            result["null_controls"] = null_controls(
+                tokens, args.null_trials, seeded_rng(args.seed), is_valid_cfg_match
+            )
+        except ValueError as exc:
+            parser.error(str(exc))
+
+    implementation_files = [
+        __file__,
+        os.path.join(os.path.dirname(__file__), "ivtff.py"),
+        os.path.join(os.path.dirname(__file__), "io_adapter.py"),
+        os.path.join(os.path.dirname(__file__), "provenance.py"),
+        os.path.join(os.path.dirname(__file__), "stats_controls.py"),
+        os.path.join(os.path.dirname(__file__), "run_manifest.py"),
+        os.path.join(os.path.dirname(os.path.dirname(__file__)), "ruleset.cfg"),
+    ]
+    protected = implementation_files + ([args.input] if args.input else [])
+    for path in (args.output, args.manifest):
+        if path and any(os.path.realpath(path) == os.path.realpath(p) or
+                        (os.path.exists(path) and os.path.samefile(path, p))
+                        for p in protected):
+            parser.error("output must not overwrite an input or source file")
+    if args.output and args.manifest and (
+        os.path.realpath(args.output) == os.path.realpath(args.manifest) or
+        (os.path.exists(args.output) and os.path.exists(args.manifest) and
+         os.path.samefile(args.output, args.manifest))
+    ):
+        parser.error("--output and --manifest must use different paths")
+    if args.manifest is not None:
+        try:
+            manifest = create_manifest(
+                __file__, input_kind, input_sha256, input_name, input_transcriber,
+                args.folio, {"json": args.json},
+                {"input": os.path.basename(args.input) if args.input else None,
+                 "input_kind": input_kind, "transcriber": input_transcriber,
+                 "folio": args.folio, "json": args.json, "format": args.format or ("json" if args.json else "txt"),
+                 "null_trials": args.null_trials, "seed": args.seed,
+                 "output_requested": args.output is not None, "manifest_requested": True},
+                {key: value for key, value in result.items() if key != "tokens"},
+                implementation_files, args.seed, implementation_files[-1],
             )
             write_run_manifest(
                 args.manifest,
                 manifest,
                 protected_paths=implementation_files + ([args.input] if args.input else []),
             )
-        except (OSError, ValueError) as exc:
+        except (OSError, ValueError, OverflowError) as exc:
             parser.error(f"unable to write --manifest file: {exc}")
 
-    if args.json:
-        print(json.dumps(result, indent=2))
-        return
+    fmt = "json" if args.json else args.format or "txt"
+    if fmt != "txt":
+        output_text = serialize_records(result, fmt)
+    else:
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            print_text_result(result)
+            if args.null_trials or args.format == "txt":
+                print("UNMAPPED_OUTLIER diagnostics:", json.dumps(result["outliers"], sort_keys=True))
+            if args.null_trials:
+                print("Null controls:", json.dumps(result["null_controls"], sort_keys=True))
+        output_text = buffer.getvalue()
+    if args.output:
+        try:
+            with open(args.output, "w", encoding="utf-8", newline="\n") as output:
+                output.write(output_text)
+        except OSError as exc:
+            parser.error(f"unable to write --output file: {exc}")
+    else:
+        print(output_text, end="")
 
+
+def print_text_result(result):
     print(f"Currier Regime : {result['currier_regime']}")
     print(f"Total Tokens   : {result['total_tokens']}")
     print(f"CFG Compliance : {result['cfg_compliance_pct']}% ({result['valid_cfg_count']}/{result['total_tokens']})")
