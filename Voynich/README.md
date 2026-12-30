@@ -1,11 +1,17 @@
-# Voynich CFG Parser (`v2.2.1`)
+# Voynich CFG Parser (`v2.2.2`)
 [![Tests](https://github.com/Seiten09/voynich-cfg-parser/actions/workflows/tests.yml/badge.svg)](https://github.com/Seiten09/voynich-cfg-parser/actions/workflows/tests.yml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25709376.svg)](https://doi.org/10.5281/zenodo.25709376)
 
 Deterministic, zero-dependency Python 3.8+ parser, Currier Mode A/B classifier, and Monte Carlo audit suite for Voynich Manuscript (Beinecke MS 408) EVA transliterations.
 ![Primary parser six-slot CFG word anatomy](slot_anatomy.svg)
 
-## What's New in `v2.2.1`
+## What's New in `v2.2.2`
+
+- Synchronized the primary and experimental terminal lists with their reference grammars and added a six-token regression test.
+- Corrected the parser diagram, citation metadata, documentation links, and benchmark instructions.
+- Enabled manual dispatch of the test workflow.
+
+## Grammar and CI
 
 - **Terminal vocabularies:** Both parsers and their reference grammars include the cores `eol`, `achy`, `ore`, `re`, and `aiin`, and suffix `ny`. Their complete grammars and segmentation choices differ.
 - **Regression coverage:** The primary parser accepts `qokedy sholdy cthres dkeoliiidy qokaiiny fachys` (6/6). `chcthy` remains an unmapped outlier.

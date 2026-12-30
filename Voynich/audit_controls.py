@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 audit_controls.py
-Negative-Control & Shuffle Benchmark Suite for the Currier-Stolfi-CFG (v2.2.1)
+Negative-Control & Shuffle Benchmark Suite for the Currier-Stolfi-CFG (v2.2.2)
 Voynich Manuscript (Beinecke MS 408) Operational Grammar.
 
 Supports running against the full Zandbergen-Landini IVTFF transliteration
@@ -76,7 +76,7 @@ def load_ivtff_corpus(filepath: str, transcriber: str = "H"):
 
 
 def is_valid_cfg_match(token: str) -> bool:
-    """Enforce v2.2.1 six-slot CFG compliance with mandatory core guard."""
+    """Enforce six-slot CFG compliance with mandatory core guard."""
     t = token.strip().lower()
     if not t or t in STANDALONE_DELIMITERS:
         return False
@@ -184,7 +184,7 @@ def run_benchmark(voynich_tokens, label: str, trials: int = 1000, seed: int = 42
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Run negative-control & shuffle validation benchmarks for the Voynich v2.2.1 CFG parser."
+        description="Run negative-control & shuffle validation benchmarks for the Voynich v2.2.2 CFG parser."
     )
     parser.add_argument(
         "--corpus",
