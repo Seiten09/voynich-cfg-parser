@@ -157,7 +157,9 @@ corpus, whose downloaded bytes had SHA-256
 The primary CLI additionally strips inline `<...>`, `[...]`, and `{...}`
 content and `#` comments before parsing selected records. This is a lossy
 preprocessing choice: bracketed alternate readings and ligatures are removed,
-not resolved; retain the original input and its manifest hash. The shared
+not resolved. The primary CLI warns on standard error for each selected
+record with removed inline content, identifying its locus and removed markers;
+retain those warnings, the original input, and its manifest hash. The shared
 reader used by the audit and experimental programs does not strip these tags.
 The shared reader **fails rather than silently resolve or discard** uncertainty and
 other unsupported notation, reporting the line and locator. This includes
