@@ -1,9 +1,9 @@
-# voynich-cfg-parser (`v4.2.1` — Blind semantic audit)
+# voynich-cfg-parser (`v4.2.0` — Conservative blind semantic validation)
 
 [![Tests](https://github.com/Seiten09/voynich-cfg-parser/actions/workflows/tests.yml/badge.svg)](https://github.com/Seiten09/voynich-cfg-parser/actions/workflows/tests.yml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25709376.svg)](https://doi.org/10.5281/zenodo.25709376)
 
-Deterministic, zero-dependency Python 3.8+ tools for evaluating six-slot EVA text patterns and Currier Mode A/B shifts in the Voynich Manuscript (Beinecke MS 408). The `v4.2.0` release adds an exploratory blind semantic audit; `v4.2.1` synchronizes release documentation and citation metadata.
+Deterministic, zero-dependency Python 3.8+ tools for evaluating six-slot EVA text patterns and Currier Mode A/B shifts in the Voynich Manuscript (Beinecke MS 408). Version `v4.2.0` adds a conservative blind semantic validation pipeline and a 30-seed H-corpus dictionary-shuffle negative-control benchmark.
 
 See [Voynich/README.md](Voynich/README.md) for CLI usage, regression examples, and benchmark instructions.
 
@@ -22,8 +22,12 @@ See [Voynich/README.md](Voynich/README.md) for CLI usage, regression examples, a
   summary metrics. `timestamp_utc` defaults to the Unix epoch; set
   `SOURCE_DATE_EPOCH` to a chosen Unix timestamp when recording a specific
   build or run time. Runtime/platform metadata can still differ between hosts.
-- Adds a seeded semantic audit with shuffled folio decoys and a dictionary-shuffle
-  null test. Its domain mapping and glosses are speculative.
+- Adds the conservative `audit_semantic_blind.py` pipeline with shuffled folio
+  decoys and a dictionary-shuffle null test. Uninterpreted cores are excluded
+  by default; domain mappings and glosses remain speculative.
+- Adds a 30-seed dictionary-shuffle negative-control benchmark on the eligible
+  H-transcriber corpus subset. With 1,000 trials per seed, p-values ranged
+  from 0.633 to 0.704; this is exploratory, not semantic validation.
 
 The primary CLI accepts `--seed` (default `42`), `--null-trials` (default
 `0`), `--format {txt,json,csv,tsv}`, `--output PATH`, and `--manifest PATH`.
