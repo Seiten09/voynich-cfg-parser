@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-voynich_cfg_parser.py (v2.1.1)
+voynich_cfg_parser.py (v2.2.1)
 Deterministic Six-Slot Context-Free Grammar (CFG) Parser and Algorithmic Currier
 Language A/B Threshold Classifier for Beinecke MS 408 (The Voynich Manuscript).
 
@@ -27,12 +27,13 @@ PREFIXES = ("qo", "o", "y", "d", "a")
 MANTLES = ("c", "s", "l")
 GALLOWS = ("cfh", "cph", "ckh", "cth", "ch", "sh", "f", "p", "k", "t")
 CORES = (
-    "eeo", "eol", "eor", "aiin", "ain",
+    "eeo", "eol", "eor", "achy", "aiin", "ain",
+    "ore", "re",
     "ol", "or", "al", "ar",
     "ee", "eo", "e", "a", "o"
 )
 TALLIES = ("iii", "ii", "i", "r", "l")
-SUFFIXES = ("dy", "am", "y", "s", "m", "n")
+SUFFIXES = ("dy", "am", "y", "s", "m", "n", "ny")
 
 STANDALONE_DELIMITERS = {"s", "o", "y"}
 
@@ -46,9 +47,9 @@ CFG_REGEX = re.compile(
     r"^(?P<prefix>qo|o|y|d|a)?"
     r"(?P<mantle>c|s|l)?"
     r"(?P<gallows>cfh|cph|ckh|cth|ch|sh|f|p|k|t)?"
-    r"(?P<core>eeo|eol|eor|aiin|ain|ol|or|al|ar|ee|eo|e|a|o)"
+    r"(?P<core>eeo|eol|eor|achy|aiin|ain|ore|re|ol|or|al|ar|ee|eo|e|a|o)"
     r"(?P<tally>iii|ii|i|r|l)?"
-    r"(?P<suffix>dy|am|y|s|m|n)?$"
+    r"(?P<suffix>dy|am|ny|y|s|m|n)?$"
 )
 
 
@@ -72,7 +73,7 @@ def clean_token(raw_token: str) -> str:
 
 def is_valid_cfg_match(token: str) -> bool:
     """
-    Enforce v2.1.1 six-slot CFG compliance with the strict Core-Required Guard.
+    Enforce v2.2.1 six-slot CFG compliance with the strict Core-Required Guard.
     Standalone boundary delimiters ('s', 'o', 'y') return False.
     """
     t = clean_token(token)
@@ -188,7 +189,7 @@ def main() -> None:
     from ivtff import has_ivtff_records, parse_ivtff
 
     parser = argparse.ArgumentParser(
-        description="Parse EVA Voynich text with the v2.1.1 six-slot CFG parser."
+        description="Parse EVA Voynich text with the v2.2.1 six-slot CFG parser."
     )
     parser.add_argument(
         "--text",

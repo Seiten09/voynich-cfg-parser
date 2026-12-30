@@ -37,7 +37,9 @@ class ParserTests(unittest.TestCase):
         self.assertFalse(is_valid_cfg_match("s"))
         self.assertFalse(is_valid_cfg_match("o"))
         self.assertFalse(is_valid_cfg_match("y"))
-        self.assertFalse(is_valid_cfg_match("fachys"))
+        self.assertTrue(is_valid_cfg_match("fachys"))
+        self.assertTrue(is_valid_cfg_match("qokaiiny"))
+        self.assertTrue(is_valid_cfg_match("dkeoliiidy"))
 
     def test_empty_sequence(self):
         result = parse_sequence("")
@@ -58,7 +60,7 @@ class ParserTests(unittest.TestCase):
         self.assertEqual(mixed["currier_regime"], "Transition / Mixed Regime")
 
     def test_sequence_keeps_invalid_tokens(self):
-        result = parse_sequence("qokedy fachys")
+        result = parse_sequence("qokedy zzzz")
         self.assertEqual(result["total_tokens"], 2)
         self.assertEqual(result["valid_cfg_count"], 1)
         self.assertEqual(result["cfg_compliance_pct"], 50.0)
@@ -110,7 +112,7 @@ class ParserTests(unittest.TestCase):
         )
         result = json.loads(completed.stdout)
         self.assertEqual(result["total_tokens"], 10)
-        self.assertEqual(result["valid_cfg_count"], 7)
+        self.assertEqual(result["valid_cfg_count"], 9)
 
     def test_checked_in_reference_output_matches_parser_cli(self):
         completed = subprocess.run(

@@ -1,6 +1,6 @@
 # Voynich CFG Parser (`v2.2.1`)
-[![CI Status](https://github.com)](https://github.com)
-[![DOI](https://zenodo.org)](https://doi.org)
+[![Tests](https://github.com/Seiten09/voynich-cfg-parser/actions/workflows/tests.yml/badge.svg)](https://github.com/Seiten09/voynich-cfg-parser/actions/workflows/tests.yml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25709376.svg)](https://doi.org/10.5281/zenodo.25709376)
 
 Deterministic, zero-dependency Python 3.8+ parser, Currier Mode A/B classifier, and Monte Carlo audit suite for Voynich Manuscript (Beinecke MS 408) EVA transliterations.
 ![Voynich Six-Slot CFG Word Anatomy](slot_anatomy.svg)
@@ -8,7 +8,7 @@ Deterministic, zero-dependency Python 3.8+ parser, Currier Mode A/B classifier, 
 
 - **Expanded Terminal Vocabularies:** Added `eol`, `achy`, `ore`, `re`, and `aiin` to `[Core]` and `ny` to `[Suffix]` across `voynich_cfg_parser.py`, `experimental_interlinear.py`, `ruleset.cfg`, and `experimental_ruleset.cfg` (`schema_version = 2.2.1`).
 - **Compound & Bench-Gallows Coverage:** Eliminated false `UNMAPPED_OUTLIER` flags on compound words (`sholdy`, `shory`, `fachys`), embedded bench-gallows clusters (`cthor`, `cthres`, `cthores`, `chcthy`), and multi-tally diagram strings (`dkeoliiidy`, `qokaiiny`).
-- **Automated CI Verification:** Added `.github/workflows/tests.yml` to run `unittest` regression checks, byte-deterministic `--manifest` verification, and audit smoke tests on Python 3.9–3.13.
+- **Automated CI Verification:** Added `.github/workflows/tests.yml` to run `unittest` regression checks, byte-deterministic `--manifest` verification, and audit smoke tests on Python 3.10–3.13.
 
 ## Project Layout
 

@@ -1,6 +1,6 @@
 Currier Regime : Language B (Active Flow)
 Total Tokens   : 68
-CFG Compliance : 77.94% (53/68)
+CFG Compliance : 83.82% (57/68)
 P_-dy / P_qo-  : 25.0% / 20.59%
 13-Bridge Hits : okaiin, okeody, otal, otaly
 ------------------------------------------------------------------------------
@@ -16,13 +16,13 @@ okeody       | VALID_CFG                          | [o|-|k|eo|-|dy]
 otal         | VALID_CFG                          | [o|-|t|al|-|-]
 okaiin       | VALID_CFG                          | [o|-|k|aiin|-|-]
 qokeody      | VALID_CFG                          | [qo|-|k|eo|-|dy]
-fachys       | UNMAPPED_OUTLIER                   | [-|-|-|-|-|-]
+fachys       | VALID_CFG                          | [-|-|f|achy|-|s]
 ykal         | VALID_CFG                          | [y|-|k|al|-|-]
 ar           | VALID_CFG                          | [-|-|-|ar|-|-]
 ataiin       | VALID_CFG                          | [a|-|t|aiin|-|-]
 shol         | VALID_CFG                          | [-|-|sh|ol|-|-]
 shory        | VALID_CFG                          | [-|-|sh|or|-|y]
-cthres       | UNMAPPED_OUTLIER                   | [-|-|-|-|-|-]
+cthres       | VALID_CFG                          | [-|-|cth|re|-|s]
 y            | STANDALONE_DELIMITER_UNMAPPED_OUTLIER | [-|-|-|-|-|-]
 kor          | VALID_CFG                          | [-|-|k|or|-|-]
 sholdy       | VALID_CFG                          | [-|-|sh|ol|-|dy]
@@ -37,7 +37,7 @@ chor         | VALID_CFG                          | [-|-|ch|or|-|-]
 ol           | VALID_CFG                          | [-|-|-|ol|-|-]
 keoy         | VALID_CFG                          | [-|-|k|eo|-|y]
 sholdy       | VALID_CFG                          | [-|-|sh|ol|-|dy]
-cthores      | UNMAPPED_OUTLIER                   | [-|-|-|-|-|-]
+cthores      | VALID_CFG                          | [-|-|cth|ore|-|s]
 y            | STANDALONE_DELIMITER_UNMAPPED_OUTLIER | [-|-|-|-|-|-]
 kor          | VALID_CFG                          | [-|-|k|or|-|-]
 qokeoy       | VALID_CFG                          | [qo|-|k|eo|-|y]
@@ -58,7 +58,7 @@ qotedy       | VALID_CFG                          | [qo|-|t|e|-|dy]
 sholoy       | UNMAPPED_OUTLIER                   | [-|-|-|-|-|-]
 keoy         | VALID_CFG                          | [-|-|k|eo|-|y]
 bain         | UNMAPPED_OUTLIER                   | [-|-|-|-|-|-]
-cthres       | UNMAPPED_OUTLIER                   | [-|-|-|-|-|-]
+cthres       | VALID_CFG                          | [-|-|cth|re|-|s]
 y            | STANDALONE_DELIMITER_UNMAPPED_OUTLIER | [-|-|-|-|-|-]
 kor          | VALID_CFG                          | [-|-|k|or|-|-]
 qokeoy       | VALID_CFG                          | [qo|-|k|eo|-|y]

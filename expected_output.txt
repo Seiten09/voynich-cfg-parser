@@ -1,17 +1,17 @@
 Currier Regime : Language A (Grounded State)
 Total Tokens   : 10
-CFG Compliance : 70.0% (7/10)
+CFG Compliance : 90.0% (9/10)
 P_-dy / P_qo-  : 10.0% / 0.0%
 ------------------------------------------------------------------------------
 Token        | Status                             | Slots [Pre|Man|Gal|Cor|Tal|Suf]
 ------------------------------------------------------------------------------
-fachys       | UNMAPPED_OUTLIER                   | [-|-|-|-|-|-]
+fachys       | VALID_CFG                          | [-|-|f|achy|-|s]
 ykal         | VALID_CFG                          | [y|-|k|al|-|-]
 ar           | VALID_CFG                          | [-|-|-|ar|-|-]
 ataiin       | VALID_CFG                          | [a|-|t|aiin|-|-]
 shol         | VALID_CFG                          | [-|-|sh|ol|-|-]
 shory        | VALID_CFG                          | [-|-|sh|or|-|y]
-cthres       | UNMAPPED_OUTLIER                   | [-|-|-|-|-|-]
+cthres       | VALID_CFG                          | [-|-|cth|re|-|s]
 y            | STANDALONE_DELIMITER_UNMAPPED_OUTLIER | [-|-|-|-|-|-]
 kor          | VALID_CFG                          | [-|-|k|or|-|-]
 sholdy       | VALID_CFG                          | [-|-|sh|ol|-|dy]

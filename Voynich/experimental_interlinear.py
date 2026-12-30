@@ -23,9 +23,9 @@ CFG_PATTERN = re.compile(
     r"^(?P<prefix>qo|o|y|d|a|s)?"
     r"(?P<mantle>sh|ch)?"
     r"(?P<gallows>cph|cfh|ckh|cth|f|p|k|t)?"
-    r"(?P<core>shedy|chedy|shol|chol|dain|aiin|ol|ar|or|al|ach|eey|eeo|eo|ea|oa|ia|a|e|o)"
+    r"(?P<core>shedy|chedy|shol|chol|dain|aiin|achy|ore|eol|eor|ain|re|ol|ar|or|al|ach|eey|eeo|eo|ea|oa|ia|a|e|o)"
     r"(?P<tally>iii|ii|i)?"
-    r"(?P<suffix>dy|ary|aiin|am|ol|or|r|d|s|y|n)?$"
+    r"(?P<suffix>dy|ary|aiin|am|ol|or|ny|r|d|s|y|n)?$"
 )
 
 MODE_A = "MODE_A"
@@ -72,11 +72,12 @@ _SLOT_OPTIONS = (
     ("prefix", ("qo", "o", "y", "d", "a", "s")),
     ("mantle", ("sh", "ch")),
     ("gallows", ("cph", "cfh", "ckh", "cth", "f", "p", "k", "t")),
-    ("core", ("shedy", "chedy", "shol", "chol", "dain", "aiin", "ol",
-              "ar", "or", "al", "ach", "eey", "eeo", "eo", "ea", "oa",
+    ("core", ("shedy", "chedy", "shol", "chol", "dain", "aiin", "achy",
+              "eol", "eor", "ain", "ore", "re", "ol", "ar", "or", "al",
+              "ach", "eey", "eeo", "eo", "ea", "oa",
               "ia", "a", "e", "o")),
     ("tally", ("iii", "ii", "i")),
-    ("suffix", ("dy", "ary", "aiin", "am", "ol", "or", "r", "d", "s", "y", "n")),
+    ("suffix", ("dy", "ary", "aiin", "am", "ol", "or", "ny", "r", "d", "s", "y", "n")),
 )
 
 

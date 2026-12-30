@@ -31,6 +31,9 @@ class ExperimentalInterlinearTests(unittest.TestCase):
         self.assertFalse(is_valid_cfg_match(CFG_PATTERN.fullmatch("dy")))
         self.assertTrue(is_valid_cfg_match(CFG_PATTERN.fullmatch("cthor")))
         self.assertTrue(is_valid_cfg_match(CFG_PATTERN.fullmatch("cphol")))
+        self.assertTrue(is_valid_cfg_match(CFG_PATTERN.fullmatch("fachys")))
+        self.assertTrue(is_valid_cfg_match(CFG_PATTERN.fullmatch("qokaiiny")))
+        self.assertTrue(is_valid_cfg_match(CFG_PATTERN.fullmatch("dkeoliiidy")))
 
     def test_mode_threshold_boundaries(self):
         self.assertEqual(classify_folio_mode([]), (UNKNOWN, 0.0, 0.0))

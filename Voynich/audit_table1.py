@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 audit_table1.py
-Folio-Level & Quire-Level Table 1 Audit Script for the Currier-Stolfi-CFG (v2.1.1)
+Folio-Level & Quire-Level Table 1 Audit Script for the Currier-Stolfi-CFG (v2.2.1)
 Voynich Manuscript Operational Grammar.
 
 Audits flagship folio benchmarks (including Folio 1r, the 71-token Folio 33r mode
