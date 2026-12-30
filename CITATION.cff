@@ -6,13 +6,13 @@ authors:
   - family-names: "Catalan"
     given-names: "Erik"
     orcid: "https://orcid.org/0009-0009-2218-6583"
-version: "4.1.0"
+version: "4.2.1"
 date-released: "2026-12-30"
 doi: "10.5281/zenodo.25709376"
 url: "https://github.com/Seiten09/voynich-cfg-parser"
 repository-code: "https://github.com/Seiten09/voynich-cfg-parser"
 license: MIT
-abstract: "A zero-dependency Python 3.8+ deterministic six-slot Context-Free Grammar (CFG) parser, interlinear segmenter, and seeded Monte Carlo negative-control audit suite for structural morphology analysis of the Voynich Manuscript (Beinecke MS 408)."
+abstract: "A zero-dependency Python 3.8+ deterministic six-slot Context-Free Grammar (CFG) parser, interlinear segmenter, and seeded Monte Carlo negative-control and exploratory semantic audit suite for structural morphology analysis of the Voynich Manuscript (Beinecke MS 408). Semantic glosses and domain assignments are speculative."
 keywords:
   - "voynich-manuscript"
   - "beinecke-ms-408"

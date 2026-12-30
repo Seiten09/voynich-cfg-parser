@@ -1,13 +1,13 @@
-# voynich-cfg-parser (`v4.1.0` — Scientific rigor)
+# voynich-cfg-parser (`v4.2.1` — Blind semantic audit)
 
 [![Tests](https://github.com/Seiten09/voynich-cfg-parser/actions/workflows/tests.yml/badge.svg)](https://github.com/Seiten09/voynich-cfg-parser/actions/workflows/tests.yml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25709376.svg)](https://doi.org/10.5281/zenodo.25709376)
 
-Deterministic, zero-dependency Python 3.8+ tools for evaluating six-slot EVA text patterns and Currier Mode A/B shifts in the Voynich Manuscript (Beinecke MS 408). The `v4.1.0` release preserves the six-slot CFG and adds reproducible controls, provenance, and corpus exports.
+Deterministic, zero-dependency Python 3.8+ tools for evaluating six-slot EVA text patterns and Currier Mode A/B shifts in the Voynich Manuscript (Beinecke MS 408). The `v4.2.0` release adds an exploratory blind semantic audit; `v4.2.1` synchronizes release documentation and citation metadata.
 
 See [Voynich/README.md](Voynich/README.md) for CLI usage, regression examples, and benchmark instructions.
 
-## v4.1.0 highlights
+## Highlights
 
 - Keeps the existing `Prefix`, `Mantle`, `Gallows`, `Core`, `Tally`, and
   `Suffix` grammar rules and default text report.
@@ -22,6 +22,8 @@ See [Voynich/README.md](Voynich/README.md) for CLI usage, regression examples, a
   summary metrics. `timestamp_utc` defaults to the Unix epoch; set
   `SOURCE_DATE_EPOCH` to a chosen Unix timestamp when recording a specific
   build or run time. Runtime/platform metadata can still differ between hosts.
+- Adds a seeded semantic audit with shuffled folio decoys and a dictionary-shuffle
+  null test. Its domain mapping and glosses are speculative.
 
 The primary CLI accepts `--seed` (default `42`), `--null-trials` (default
 `0`), `--format {txt,json,csv,tsv}`, `--output PATH`, and `--manifest PATH`.
@@ -41,8 +43,11 @@ python Voynich/voynich_cfg_parser.py --input corpus.ivtff --format json --output
 python audit_semantic_blind.py --parsed results.json --lexicon core_domains.json --out-dir audit_out --seed 42 --trials 1000
 ```
 
-The audit accepts parser JSON or CSV exports and writes `audit_out/` plus a
-separate `unblind_key.json`; keep the key private until evaluation is complete.
+The audit accepts parser JSON or CSV exports with IVTFF loci. It writes the
+blinded set, report, and `unblind_key.json` under `audit_out/`; keep the key
+private until evaluation is complete. Deterministic identifiers do not provide
+cryptographic secrecy. The provided mapping groups uninterpreted cores together;
+results reflect that assumption and are not validation of a translation.
 
 ![Voynich Six-Slot CFG Word Anatomy](Voynich/slot_anatomy.svg)
 

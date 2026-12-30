@@ -1,11 +1,20 @@
-# Voynich CFG Parser (`v4.1.0` — Scientific rigor)
+# Voynich CFG Parser (`v4.2.1` — Blind semantic audit)
 [![Tests](https://github.com/Seiten09/voynich-cfg-parser/actions/workflows/tests.yml/badge.svg)](https://github.com/Seiten09/voynich-cfg-parser/actions/workflows/tests.yml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25709376.svg)](https://doi.org/10.5281/zenodo.25709376)
 
 Deterministic, zero-dependency Python 3.8+ parser, Currier Mode A/B classifier, and Monte Carlo audit suite for Voynich Manuscript (Beinecke MS 408) EVA transliterations.
 ![Primary parser six-slot CFG word anatomy](slot_anatomy.svg)
 
-## What's New in `v4.1.0`
+## What's New in `v4.2.1`
+
+- Synchronize documentation and citation metadata with the semantic-audit release.
+
+## `v4.2.0` — Blind semantic audit
+
+- Add a standalone seeded semantic audit and an exploratory core-domain mapping.
+  The mapping and glosses are speculative, not translations.
+
+## `v4.1.0`
 
 - Add seeded shuffle and first-order Markov null controls, outlier diagnostics,
   locus-aware CSV/TSV/JSON records, and reproducible provenance.
