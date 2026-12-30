@@ -1,4 +1,4 @@
-# voynich-cfg-parser (`v4.0.0`)
+# voynich-cfg-parser (`v4.0.0` — Safer IVTFF analysis)
 
 [![Tests](https://github.com/Seiten09/voynich-cfg-parser/actions/workflows/tests.yml/badge.svg)](https://github.com/Seiten09/voynich-cfg-parser/actions/workflows/tests.yml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25709376.svg)](https://doi.org/10.5281/zenodo.25709376)
