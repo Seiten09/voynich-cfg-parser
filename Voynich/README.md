@@ -1,11 +1,15 @@
-# Voynich CFG Parser (`v4.0.0` — Safer IVTFF analysis)
+# Voynich CFG Parser (`v4.0.1` — Safer IVTFF analysis)
 [![Tests](https://github.com/Seiten09/voynich-cfg-parser/actions/workflows/tests.yml/badge.svg)](https://github.com/Seiten09/voynich-cfg-parser/actions/workflows/tests.yml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25709376.svg)](https://doi.org/10.5281/zenodo.25709376)
 
 Deterministic, zero-dependency Python 3.8+ parser, Currier Mode A/B classifier, and Monte Carlo audit suite for Voynich Manuscript (Beinecke MS 408) EVA transliterations.
 ![Primary parser six-slot CFG word anatomy](slot_anatomy.svg)
 
-## What's New in `v4.0.0` — Safer IVTFF analysis
+## What's New in `v4.0.1`
+
+- Synchronize documentation and citation metadata with the release.
+
+## `v4.0.0` — Safer IVTFF analysis
 
 - Reject ambiguous or unsupported IVTFF notation and invalid locus numbers rather than silently normalizing them.
 - Add a reproducible exploratory comparison with an independent IVTFF implementation; this is not a scientific gold standard.
