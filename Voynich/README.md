@@ -1,15 +1,15 @@
-# Voynich CFG Parser (`v4.2.0` — FAIR4RS compliance and semantic benchmark reproducibility)
+# Voynich CFG Parser (`v4.3.0` — FAIR4RS compliance and semantic benchmark reproducibility)
 [![Tests](https://github.com/Seiten09/voynich-cfg-parser/actions/workflows/tests.yml/badge.svg)](https://github.com/Seiten09/voynich-cfg-parser/actions/workflows/tests.yml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25709376.svg)](https://doi.org/10.5281/zenodo.25709376)
 
 Deterministic, zero-dependency Python 3.8+ parser, Currier Mode A/B classifier, and Monte Carlo audit suite for Voynich Manuscript (Beinecke MS 408) EVA transliterations.
 ![Primary parser six-slot CFG word anatomy](slot_anatomy.svg)
 
-## What's New in `v4.2.0`
+## Highlights in `v4.3.0`
 
-- Add FAIR software metadata, contributor guidance, SPDX identifiers, and a
+- FAIR software metadata, contributor guidance, SPDX identifiers, and a
   draft paper, with cross-platform CI.
-- Reproduce the semantic benchmark using a pinned corpus fixture, recorded
+- Reproducible semantic benchmark using a pinned corpus fixture, recorded
   hashes, and an exact permutation null.
 
 ## `v4.2.2`

@@ -5,6 +5,11 @@ Run `python -m unittest discover` from the repository root. Randomized controls
 use local seeded generators, defaulting to 42; record the seed and inputs for
 reproducible experiments. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## v4.3.0 - 2026-12-30
+
+- Synchronize version metadata for the FAIR4RS and semantic benchmark
+  reproducibility release.
+
 ## v4.2.2 - 2026-12-30
 
 - Exclude uninterpreted cores from semantic scoring by default; report coverage
