@@ -8,6 +8,7 @@ Deterministic, zero-dependency Python 3.8+ tools for evaluating six-slot EVA tex
 See [Voynich/README.md](Voynich/README.md) for CLI usage, regression examples, and benchmark instructions.
 See [CONTRIBUTING.md](CONTRIBUTING.md) for testing and reproducibility guidance,
 and [CHANGELOG.md](CHANGELOG.md) for release history.
+The companion study is [*Walking Out of the Dark Wood*](https://doi.org/10.5281/zenodo.25721567).
 
 ## Highlights
 

@@ -14,6 +14,11 @@
   "version": "4.2.2",
   "datePublished": "2026-12-30",
   "identifier": "https://doi.org/10.5281/zenodo.25709376",
+  "citation": {
+    "@type": "ScholarlyArticle",
+    "name": "Walking Out of the Dark Wood",
+    "identifier": "https://doi.org/10.5281/zenodo.25721567"
+  },
   "url": "https://github.com/Seiten09/voynich-cfg-parser",
   "codeRepository": "https://github.com/Seiten09/voynich-cfg-parser",
   "license": "https://spdx.org/licenses/MIT",

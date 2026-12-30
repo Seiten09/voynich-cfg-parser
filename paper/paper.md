@@ -31,8 +31,8 @@ tokens using a six-slot grammar and reports which tokens do and do not match.
 The toolkit provides reproducible negative controls, folio-aware data exports,
 and an exploratory semantic audit. Its software and experimental rules are
 available under the MIT license. This draft describes version 4.2.2 and
-subsequent reproducibility work on the development branch; the repository also
-lists a companion methodological study [@catalan2026].
+subsequent reproducibility work on the development branch; the companion
+methodological study is *Walking Out of the Dark Wood* [@catalan2026].
 
 # Statement of need
 
