@@ -1,6 +1,7 @@
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -12,15 +13,72 @@ VOYNICH_DIR = os.path.join(PROJECT_ROOT, "Voynich")
 sys.path.insert(0, VOYNICH_DIR)
 
 from voynich_cfg_parser import (  # noqa: E402
+    CFG_REGEX,
+    CORES,
+    GALLOWS,
+    MANTLES,
+    PREFIXES,
+    SUFFIXES,
+    TALLIES,
     clean_token,
     classify_currier_mode,
     is_valid_cfg_match,
     parse_sequence,
     parse_token,
 )
+from audit_controls import CFG_REGEX as AUDIT_CFG_REGEX  # noqa: E402
+from experimental_interlinear import CFG_PATTERN, _SLOT_OPTIONS  # noqa: E402
+
+
+def reference_terminals(path):
+    terminals = {}
+    current = None
+    with open(path, encoding="utf-8") as source:
+        for line in source:
+            if "::=" in line:
+                name, values = line.split("::=", 1)
+                name = name.strip().lower()
+                current = name if name in {
+                    "prefix", "mantle", "gallows", "core", "tally", "suffix"
+                } else None
+                if current is not None:
+                    terminals[current] = re.findall(r'"([^"]+)"', values)
+            elif current is not None and line.lstrip().startswith("|"):
+                terminals[current].extend(re.findall(r'"([^"]+)"', line))
+            else:
+                current = None
+    return terminals
 
 
 class ParserTests(unittest.TestCase):
+    def test_reference_grammars_match_parser_terminals(self):
+        primary = dict(zip(
+            ("prefix", "mantle", "gallows", "core", "tally", "suffix"),
+            (PREFIXES, MANTLES, GALLOWS, CORES, TALLIES, SUFFIXES),
+        ))
+        grammars = (
+            (os.path.join(PROJECT_ROOT, "ruleset.cfg"), primary, CFG_REGEX),
+            (
+                os.path.join(VOYNICH_DIR, "experimental_ruleset.cfg"),
+                dict(_SLOT_OPTIONS),
+                CFG_PATTERN,
+            ),
+        )
+        for path, slots, pattern in grammars:
+            with self.subTest(grammar=os.path.basename(path)):
+                reference = reference_terminals(path)
+                self.assertEqual(set(reference), set(slots))
+                for name, options in slots.items():
+                    self.assertEqual(set(reference[name]), set(options), name)
+                    group = re.search(
+                        r"\(\?P<" + name + r">([^)]*)\)", pattern.pattern
+                    )
+                    self.assertIsNotNone(group, name)
+                    self.assertEqual(set(group.group(1).split("|")), set(options), name)
+
+    def test_audit_shares_primary_grammar(self):
+        self.assertIs(AUDIT_CFG_REGEX, CFG_REGEX)
+
     def test_clean_token_removes_punctuation(self):
         self.assertEqual(clean_token("  QO-kEDy! "), "qokedy")
 
@@ -58,6 +116,19 @@ class ParserTests(unittest.TestCase):
         self.assertEqual(language_a["currier_regime"], "Language A (Grounded State)")
         self.assertEqual(language_b["currier_regime"], "Language B (Active Flow)")
         self.assertEqual(mixed["currier_regime"], "Transition / Mixed Regime")
+
+    def test_currier_threshold_boundaries(self):
+        for dy_count, expected in (
+            (11, "Language A (Grounded State)"),
+            (12, "Transition / Mixed Regime"),
+            (18, "Transition / Mixed Regime"),
+            (19, "Language B (Active Flow)"),
+        ):
+            with self.subTest(dy_count=dy_count):
+                result = classify_currier_mode(
+                    ["qokedy"] * dy_count + ["ar"] * (100 - dy_count)
+                )
+                self.assertEqual(result["currier_regime"], expected)
 
     def test_sequence_keeps_invalid_tokens(self):
         result = parse_sequence("qokedy zzzz")

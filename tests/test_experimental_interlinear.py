@@ -3,6 +3,7 @@ import hashlib
 import io
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -351,6 +352,44 @@ class ExperimentalInterlinearTests(unittest.TestCase):
             "Voynich/experimental_interlinear.py",
             manifest["implementation_files"],
         )
+        with open(
+            os.path.join(PROJECT_ROOT, "Voynich", "voynich_cfg_parser.py"), "rb"
+        ) as source:
+            parser_hash = hashlib.sha256(source.read()).hexdigest()
+        self.assertEqual(
+            manifest["implementation_files"]["Voynich/voynich_cfg_parser.py"],
+            parser_hash,
+        )
+
+    def test_manifest_cannot_overwrite_ivtff_parser_dependency(self):
+        with tempfile.TemporaryDirectory() as directory:
+            scripts = os.path.join(directory, "Voynich")
+            os.mkdir(scripts)
+            for name in (
+                "experimental_interlinear.py", "experimental_ruleset.cfg",
+                "ivtff.py", "run_manifest.py", "voynich_cfg_parser.py",
+            ):
+                shutil.copyfile(
+                    os.path.join(PROJECT_ROOT, "Voynich", name),
+                    os.path.join(scripts, name),
+                )
+            dependency = os.path.join(scripts, "voynich_cfg_parser.py")
+            with open(dependency, "rb") as source:
+                original = source.read()
+            completed = subprocess.run(
+                [
+                    sys.executable,
+                    os.path.join(scripts, "experimental_interlinear.py"),
+                    "--text", "qokedy",
+                    "--manifest", dependency,
+                ],
+                capture_output=True,
+                text=True,
+            )
+            with open(dependency, "rb") as source:
+                self.assertEqual(source.read(), original)
+        self.assertEqual(completed.returncode, 2)
+        self.assertIn("must not overwrite", completed.stderr)
 
     def test_csv_batch_output_has_one_row_per_selected_folio(self):
         with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as corpus:

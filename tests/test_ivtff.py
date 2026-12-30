@@ -14,7 +14,12 @@ VOYNICH_DIR = os.path.join(PROJECT_ROOT, "Voynich")
 sys.path.insert(0, VOYNICH_DIR)
 
 from ivtff import has_ivtff_records, parse_ivtff  # noqa: E402
-from audit_controls import load_ivtff_corpus, run_benchmark  # noqa: E402
+from audit_controls import (  # noqa: E402
+    evaluate_corpus,
+    is_valid_cfg_match,
+    load_ivtff_corpus,
+    run_benchmark,
+)
 from audit_table1 import load_ivtff_by_folio  # noqa: E402
 
 
@@ -57,6 +62,33 @@ class IvtffTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "does not contain IVTFF folio records"):
             parse_ivtff("qokedy shedy\n", transcriber="H")
 
+    def test_unlabelled_ivtff_is_rejected_without_plain_text_fallback(self):
+        text = "<f42r.1,@P0>qokedy.shedy\n"
+        self.assertTrue(has_ivtff_records(text))
+        with self.assertRaisesRegex(ValueError, "no recognizable transcriber codes"):
+            parse_ivtff(text)
+
+        with tempfile.TemporaryDirectory() as directory:
+            corpus = os.path.join(directory, "unlabelled.ivtff")
+            with open(corpus, "w", encoding="utf-8") as source:
+                source.write(text)
+            for script, option in (
+                ("voynich_cfg_parser.py", "--input"),
+                ("experimental_interlinear.py", "--input"),
+                ("audit_table1.py", "--corpus"),
+                ("audit_controls.py", "--corpus"),
+            ):
+                with self.subTest(script=script):
+                    completed = subprocess.run(
+                        [sys.executable, os.path.join(VOYNICH_DIR, script), option, corpus],
+                        capture_output=True,
+                        text=True,
+                    )
+                    self.assertEqual(completed.returncode, 2)
+                    self.assertEqual(completed.stdout, "")
+                    self.assertIn("no recognizable transcriber codes", completed.stderr)
+                    self.assertNotIn("Traceback", completed.stderr)
+
     def test_whole_word_tags_and_uncertainty_are_removed(self):
         folios = parse_ivtff(
             "<f33r.1;H>qokedy<!comment>.shedy[something]{variant}<bad>",
@@ -77,6 +109,11 @@ class IvtffTests(unittest.TestCase):
             run_benchmark([], label="test")
         with self.assertRaisesRegex(ValueError, "no usable tokens"):
             run_benchmark(["!!!", "..."], label="test")
+
+    def test_audit_token_normalization_is_preserved(self):
+        self.assertTrue(is_valid_cfg_match(" qokedy "))
+        self.assertFalse(is_valid_cfg_match("qoke!dy"))
+        self.assertEqual(evaluate_corpus(["qoke!dy"])["cfg_rate"], 100.0)
 
     def test_benchmark_reports_na_for_zero_shuffle_variance(self):
         output = StringIO()

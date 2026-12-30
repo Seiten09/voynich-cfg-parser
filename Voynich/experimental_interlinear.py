@@ -463,6 +463,7 @@ def _write_run_manifest(
     implementation_files = [
         __file__,
         os.path.join(os.path.dirname(__file__), "ivtff.py"),
+        os.path.join(os.path.dirname(__file__), "voynich_cfg_parser.py"),
         os.path.join(os.path.dirname(__file__), "experimental_ruleset.cfg"),
     ]
     try:

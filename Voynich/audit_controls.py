@@ -4,12 +4,12 @@ audit_controls.py
 Negative-Control & Shuffle Benchmark Suite for the Currier-Stolfi-CFG (v2.2.2)
 Voynich Manuscript (Beinecke MS 408) Operational Grammar.
 
-Supports running against the full Zandbergen-Landini IVTFF transliteration
-corpus (ZL3b-n.txt) via CLI flags or falling back to the built-in flagship
-folio excerpt when no external file is supplied.
+Supports running against a transcriber-labelled IVTFF transliteration corpus
+via CLI flags or falling back to the built-in flagship folio excerpt when no
+external file is supplied.
 
 Usage:
-    python audit_controls.py --corpus path/to/ZL3b-n.txt --trials 1000 --seed 42
+    python audit_controls.py --corpus path/to/transcriptions.ivtff --trials 1000 --seed 42
     python audit_controls.py --trials 500
 """
 
@@ -26,22 +26,9 @@ from run_manifest import (
     sha256_text,
     write_run_manifest,
 )
-
-PREFIXES = ("qo", "o", "y", "d", "a")
-MANTLES = ("c", "s", "l")
-GALLOWS = ("cfh", "cph", "ckh", "cth", "ch", "sh", "f", "p", "k", "t")
-CORES = ("eeo", "eol", "eor", "achy", "aiin", "ain", "ore", "re", "ol", "or", "al", "ar", "ee", "eo", "e", "a", "o")
-TALLIES = ("iii", "ii", "i", "r", "l")
-SUFFIXES = ("dy", "am", "y", "s", "m", "n", "ny")
-STANDALONE_DELIMITERS = {"s", "o", "y"}
-
-CFG_REGEX = re.compile(
-    r"^(?P<prefix>qo|o|y|d|a)?"
-    r"(?P<mantle>c|s|l)?"
-    r"(?P<gallows>cfh|cph|ckh|cth|ch|sh|f|p|k|t)?"
-    r"(?P<core>eeo|eol|eor|achy|aiin|ain|ore|re|ol|or|al|ar|ee|eo|e|a|o)"
-    r"(?P<tally>iii|ii|i|r|l)?"
-    r"(?P<suffix>dy|am|ny|y|s|m|n)?$"
+from voynich_cfg_parser import (
+    CFG_REGEX, CORES, GALLOWS, MANTLES, PREFIXES, STANDALONE_DELIMITERS,
+    SUFFIXES, TALLIES,
 )
 
 VOYNICH_BENCHMARK = (
@@ -190,7 +177,7 @@ def main():
         "--corpus",
         type=str,
         default=None,
-        help="Path to IVTFF transliteration file (e.g., ZL3b-n.txt). Uses built-in excerpt if omitted."
+        help="Path to a transcriber-labelled IVTFF file. Uses built-in excerpt if omitted."
     )
     parser.add_argument(
         "--transcriber",

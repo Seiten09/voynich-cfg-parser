@@ -44,12 +44,12 @@ ZODIAC_PHARMA_BRIDGES = {
 }
 
 CFG_REGEX = re.compile(
-    r"^(?P<prefix>qo|o|y|d|a)?"
-    r"(?P<mantle>c|s|l)?"
-    r"(?P<gallows>cfh|cph|ckh|cth|ch|sh|f|p|k|t)?"
-    r"(?P<core>eeo|eol|eor|achy|aiin|ain|ore|re|ol|or|al|ar|ee|eo|e|a|o)"
-    r"(?P<tally>iii|ii|i|r|l)?"
-    r"(?P<suffix>dy|am|ny|y|s|m|n)?$"
+    rf"^(?P<prefix>{'|'.join(PREFIXES)})?"
+    rf"(?P<mantle>{'|'.join(MANTLES)})?"
+    rf"(?P<gallows>{'|'.join(GALLOWS)})?"
+    rf"(?P<core>{'|'.join(CORES)})"
+    rf"(?P<tally>{'|'.join(TALLIES)})?"
+    rf"(?P<suffix>{'|'.join(sorted(SUFFIXES, key=len, reverse=True))})?$"
 )
 
 

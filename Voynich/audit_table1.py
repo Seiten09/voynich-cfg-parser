@@ -6,7 +6,7 @@ Voynich Manuscript Operational Grammar.
 
 Audits flagship folio benchmarks (including Folio 1r, the 71-token Folio 33r mode
 switch, Folio 78r hydraulic pools, Folio 85v-86r mandala, and Quire 20 star recipes)
-or parses an external IVTFF corpus file (ZL3b-n.txt) folio by folio.
+or parses a transcriber-labelled IVTFF corpus file folio by folio.
 
 Author: Erik Catalan (https://orcid.org/0009-0009-2218-6583)
 Repository: https://github.com/Seiten09/voynich-cfg-parser
@@ -14,7 +14,7 @@ License: MIT
 
 Usage:
     python3 audit_table1.py
-    python3 audit_table1.py --corpus path/to/ZL3b-n.txt --transcriber H
+    python3 audit_table1.py --corpus path/to/transcriptions.ivtff --transcriber H
 """
 
 import argparse
@@ -110,7 +110,7 @@ def main() -> None:
         "--corpus",
         type=str,
         default=None,
-        help="Optional path to IVTFF transliteration file (e.g., ZL3b-n.txt).",
+        help="Optional path to a transcriber-labelled IVTFF file.",
     )
     parser.add_argument(
         "--transcriber",

@@ -18,6 +18,7 @@ Deterministic, zero-dependency Python 3.8+ parser, Currier Mode A/B classifier, 
 - **CI:** The test workflow runs on Python 3.10–3.13 on pushes, pull requests, or manual dispatch. The suite includes manifest and audit checks.
 
 The core slot is required in both grammars. The primary parser treats standalone `s`, `o`, and `y` as unmapped delimiters. Experimental interlinear glosses are speculative and are not translations.
+The primary parser and control audit share one grammar; tests check both parser grammars against their reference rulesets.
 
 ## Project Layout
 
@@ -31,7 +32,7 @@ The core slot is required in both grammars. The primary parser treats standalone
 
 ## Quick Start
 
-Requires **Python 3.8+** with no external packages. Run the following commands from the repository root. The IVTFF examples require a local `ZL3b-n.txt` corpus file.
+Requires **Python 3.8+** with no external packages. Run the following commands from the repository root. The IVTFF examples require a local transcriber-labelled `transcriptions.ivtff` corpus file.
 
 ```bash
 # Parse the six-token regression example
@@ -41,10 +42,10 @@ python3 Voynich/voynich_cfg_parser.py --text "qokedy sholdy cthres dkeoliiidy qo
 python3 Voynich/voynich_cfg_parser.py --input test_corpus.txt --manifest run.json
 
 # Filter a single transcriber and folio from an external IVTFF corpus
-python3 Voynich/voynich_cfg_parser.py --input ZL3b-n.txt --transcriber H --folio f1r
+python3 Voynich/voynich_cfg_parser.py --input transcriptions.ivtff --transcriber H --folio f1r
 
 # Run experimental interlinear segmentation (JSON, CSV, or JSONL)
-python3 Voynich/experimental_interlinear.py --input ZL3b-n.txt --transcriber H --format csv
+python3 Voynich/experimental_interlinear.py --input transcriptions.ivtff --transcriber H --format csv
 
 # Run folio coverage and Monte Carlo shuffle audits on built-in data
 python3 Voynich/audit_table1.py
@@ -65,6 +66,10 @@ run_benchmark(tokens, label="Six-token example", trials=1000, seed=42)
 PY
 ```
 
-For IVTFF input, `--transcriber` selects one transcription and `--folio` filters a folio. The primary parser's `--json` outputs token-level results; the experimental parser's CSV and JSONL formats output per-folio summaries. The experimental mode thresholds differ from the primary classifier's thresholds.
+For transcriber-labelled IVTFF input, `--transcriber` selects one transcription and `--folio` filters a folio. IVTFF line records without transcriber codes, such as those in the available ZL3b-n file, are not supported. The primary parser's `--json` outputs token-level results; the experimental parser's CSV and JSONL formats output per-folio summaries. The experimental mode thresholds differ from the primary classifier's thresholds.
 
 Each program supports `--manifest PATH` to write a JSON provenance record with input and implementation hashes, runtime details, and run options. The manifest and CSV/JSONL summary schema versions are `1`, separate from the software version.
+
+The checked-in regression examples are not an independently validated held-out corpus. For independent evaluation, use a separately sourced transcription and independently established expected results, record the corpus provenance and hash, and keep it separate from examples used to develop the grammar.
+
+GitHub may require approval before running workflows on Copilot-authored pull requests. After reviewing the changes, use **Approve and run workflows** in the pull request. A manual workflow dispatch can test a commit, but does not resolve an approval requirement for another run; see [GitHub's workflow approval documentation](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/cloud-agent/configuring-agent-settings#allowing-github-actions-workflows-to-run-automatically-when-copilot-pushes).
