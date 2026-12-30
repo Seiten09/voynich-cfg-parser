@@ -5,7 +5,7 @@
 
 Deterministic, zero-dependency Python 3.8+ tools for evaluating six-slot EVA text patterns and Currier Mode A/B shifts in the Voynich Manuscript (Beinecke MS 408).
 
-See [Voynich/README.md](Voynich/README.md) for full installation, CLI usage, and reproducibility documentation.
+See [Voynich/README.md](Voynich/README.md) for CLI usage, regression examples, and benchmark instructions.
 
 ![Voynich Six-Slot CFG Word Anatomy](Voynich/slot_anatomy.svg)
 
