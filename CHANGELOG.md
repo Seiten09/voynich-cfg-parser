@@ -17,6 +17,10 @@ reproducible experiments. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## v4.2.0 - 2026-12-30
 
+- Add FAIR software metadata, contributor guidance, SPDX identifiers, and a
+  draft paper, with cross-platform CI.
+- Make the semantic benchmark reproducible with a pinned corpus fixture,
+  recorded hashes, and an exact permutation null.
 - Add the blind semantic audit with seeded folio decoys and dictionary-shuffle
   null tests for parser JSON and CSV exports.
 

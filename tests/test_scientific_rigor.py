@@ -42,7 +42,7 @@ class ScientificRigorTests(unittest.TestCase):
             self.assertEqual(first, second)
             self.assertEqual(manifest_first, manifest.read_bytes())
             provenance = json.loads(manifest_first)
-            self.assertEqual(provenance["software_version"], "4.1.0")
+            self.assertEqual(provenance["software_version"], "4.2.0")
             self.assertEqual(provenance["seed"], 42)
             self.assertEqual(provenance["input_sha256"], hashlib.sha256(corpus.read_bytes()).hexdigest())
             self.assertEqual(provenance["ruleset_sha256"], hashlib.sha256((ROOT / "ruleset.cfg").read_bytes()).hexdigest())
