@@ -4,6 +4,10 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 
+# Blind semantic audit outputs (keep the unblinding key private)
+audit_out/
+unblind_key.json
+
 # Local transcription and corpus downloads
 *.ivtff
 /*ivtff*.txt
