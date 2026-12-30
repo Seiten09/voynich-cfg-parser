@@ -3,14 +3,29 @@
 [![Tests](https://github.com/Seiten09/voynich-cfg-parser/actions/workflows/tests.yml/badge.svg)](https://github.com/Seiten09/voynich-cfg-parser/actions/workflows/tests.yml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25709376.svg)](https://doi.org/10.5281/zenodo.25709376)
 
-Deterministic, zero-dependency Python 3.8+ tools for evaluating six-slot EVA text patterns and Currier Mode A/B shifts in the Voynich Manuscript (Beinecke MS 408).
+Deterministic, zero-dependency Python 3.8+ tools for evaluating six-slot EVA text patterns and Currier Mode A/B shifts in the Voynich Manuscript (Beinecke MS 408). The `v4.1.0` release preserves the six-slot CFG and adds reproducible controls, provenance, and corpus exports.
 
 See [Voynich/README.md](Voynich/README.md) for CLI usage, regression examples, and benchmark instructions.
 
-The primary CLI accepts `--seed` (default 42), `--null-trials` (default 0),
-`--format` (`txt`, `json`, `csv`, `tsv`), `--output PATH`, and
-`--manifest PATH` for reproducible controls, machine-readable records, and
-provenance. Example:
+## v4.1.0 highlights
+
+- Keeps the existing `Prefix`, `Mantle`, `Gallows`, `Core`, `Tally`, and
+  `Suffix` grammar rules and default text report.
+- Adds seeded within-token shuffle and first-order character Markov null
+  baselines, with null mean/SD, z-score, and Laplace-corrected empirical
+  p-value. The parser uses a local random generator and does not change Python's
+  global PRNG state.
+- Ingests tagged IVTFF or plain EVA text and exports token records, including
+  locus and failure reason, as JSON, CSV, or TSV.
+- Writes deterministic, sorted JSON provenance manifests containing corpus
+  and ruleset SHA-256 hashes, runtime details, seed, CLI parameters, and
+  summary metrics. `timestamp_utc` defaults to the Unix epoch; set
+  `SOURCE_DATE_EPOCH` to a chosen Unix timestamp when recording a specific
+  build or run time. Runtime/platform metadata can still differ between hosts.
+
+The primary CLI accepts `--seed` (default `42`), `--null-trials` (default
+`0`), `--format {txt,json,csv,tsv}`, `--output PATH`, and `--manifest PATH`.
+Null trials are disabled by default. Example:
 
 ```sh
 python Voynich/voynich_cfg_parser.py --input test_corpus.txt --seed 42 --null-trials 50 --format json --output results.json --manifest manifest.json
