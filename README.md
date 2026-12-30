@@ -31,5 +31,18 @@ Null trials are disabled by default. Example:
 python Voynich/voynich_cfg_parser.py --input test_corpus.txt --seed 42 --null-trials 50 --format json --output results.json --manifest manifest.json
 ```
 
+## Blind semantic validation
+
+Export parser token records, then run the standalone semantic audit with a JSON
+mapping of core tokens to domain tags:
+
+```sh
+python Voynich/voynich_cfg_parser.py --input corpus.ivtff --format json --output results.json
+python audit_semantic_blind.py --parsed results.json --lexicon core_domains.json --out-dir audit_out --seed 42 --trials 1000
+```
+
+The audit accepts parser JSON or CSV exports and writes `audit_out/` plus a
+separate `unblind_key.json`; keep the key private until evaluation is complete.
+
 ![Voynich Six-Slot CFG Word Anatomy](Voynich/slot_anatomy.svg)
 
