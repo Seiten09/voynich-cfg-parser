@@ -3,7 +3,7 @@
   <desc id="description">Slot breakdown for qokedy and sholdy. Core slot 4 is required for valid classification.</desc>
   <rect width="820" height="270" rx="12" fill="#0f172a"/>
 
-  <text x="30" y="38" fill="#f8fafc" font-size="16" font-weight="bold">Voynich Six-Slot CFG Word Anatomy (v2.2.2)</text>
+  <text x="30" y="38" fill="#f8fafc" font-size="16" font-weight="bold">Voynich Six-Slot CFG Word Anatomy (v2.3.0)</text>
   <text x="30" y="58" fill="#94a3b8" font-size="12">* Slot 4 (Core) is strictly required for valid word classification</text>
 
   <g transform="translate(30,78)">

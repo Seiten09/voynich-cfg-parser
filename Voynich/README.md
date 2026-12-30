@@ -1,11 +1,18 @@
-# Voynich CFG Parser (`v2.2.2`)
+# Voynich CFG Parser (`v2.3.0`)
 [![Tests](https://github.com/Seiten09/voynich-cfg-parser/actions/workflows/tests.yml/badge.svg)](https://github.com/Seiten09/voynich-cfg-parser/actions/workflows/tests.yml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25709376.svg)](https://doi.org/10.5281/zenodo.25709376)
 
 Deterministic, zero-dependency Python 3.8+ parser, Currier Mode A/B classifier, and Monte Carlo audit suite for Voynich Manuscript (Beinecke MS 408) EVA transliterations.
 ![Primary parser six-slot CFG word anatomy](slot_anatomy.svg)
 
-## What's New in `v2.2.2`
+## What's New in `v2.3.0`
+
+- Share the primary grammar between the parser and control audit, with tests against both reference grammars.
+- Include the IVTFF parser's transitive dependency in experimental provenance manifests.
+- Reject IVTFF line records without recognizable transcriber codes instead of treating them as plain text.
+- Update CI actions and add grammar, manifest, threshold, and input-format regression tests.
+
+## `v2.2.2` Changes
 
 - Synchronized the primary and experimental terminal lists with their reference grammars and added a six-token regression test.
 - Corrected the parser diagram, citation metadata, documentation links, and benchmark instructions.
