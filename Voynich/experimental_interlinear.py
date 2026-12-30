@@ -229,7 +229,7 @@ def parse_folio(eva_text: str, force_mode: Optional[str] = None) -> Dict[str, ob
             "cfg_coverage_pct": round(coverage, 2),
         },
         "outlier_count": len(outliers),
-        "outliers": dict(Counter(outliers)),
+        "outliers": dict(sorted(Counter(outliers).items())),
         "interlinear": parsed_output,
         "tier4_interpretation": None,
     }
@@ -404,7 +404,7 @@ def main() -> None:
                 args.output_format,
                 args.force_mode,
             )
-        print(json.dumps(result, indent=2))
+        print(json.dumps(result, indent=2, sort_keys=True))
         return
 
     try:

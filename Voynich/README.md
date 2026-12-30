@@ -1,11 +1,16 @@
-# Voynich CFG Parser (`v4.0.1` — Safer IVTFF analysis)
+# Voynich CFG Parser (`v4.1.0` — Scientific rigor)
 [![Tests](https://github.com/Seiten09/voynich-cfg-parser/actions/workflows/tests.yml/badge.svg)](https://github.com/Seiten09/voynich-cfg-parser/actions/workflows/tests.yml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25709376.svg)](https://doi.org/10.5281/zenodo.25709376)
 
 Deterministic, zero-dependency Python 3.8+ parser, Currier Mode A/B classifier, and Monte Carlo audit suite for Voynich Manuscript (Beinecke MS 408) EVA transliterations.
 ![Primary parser six-slot CFG word anatomy](slot_anatomy.svg)
 
-## What's New in `v4.0.1`
+## What's New in `v4.1.0`
+
+- Add seeded shuffle and first-order Markov null controls, outlier diagnostics,
+  locus-aware CSV/TSV/JSON records, and reproducible provenance.
+
+## `v4.0.1`
 
 - Synchronize documentation and citation metadata with the release.
 
@@ -40,6 +45,8 @@ The primary parser and control audit share one grammar; tests check both parser 
 - [`experimental_interlinear.py`](experimental_interlinear.py) — Experimental segmentation and speculative glosses (`json`, `csv`, `jsonl`).
 - [`audit_table1.py`](audit_table1.py) — Folio-level and external IVTFF coverage audit.
 - [`audit_controls.py`](audit_controls.py) — Seeded Monte Carlo intra-word shuffle benchmark.
+- [`stats_controls.py`](stats_controls.py), [`io_adapter.py`](io_adapter.py), and
+  [`provenance.py`](provenance.py) — Primary parser controls, exports, and provenance.
 - [`experimental_ruleset.cfg`](experimental_ruleset.cfg) and [`ruleset.cfg`](../ruleset.cfg) — Experimental and primary reference grammars.
 - [`test_corpus.txt`](../test_corpus.txt) and [`expected_output.txt`](../expected_output.txt) — Reference input and pinned primary parser output.
 - [`tests/`](../tests/) — Standard-library regression suite and fixtures.
@@ -54,6 +61,9 @@ python3 Voynich/voynich_cfg_parser.py --text "qokedy sholdy cthres dkeoliiidy qo
 
 # Parse the checked-in reference corpus and write a deterministic SHA-256 manifest
 python3 Voynich/voynich_cfg_parser.py --input test_corpus.txt --manifest run.json
+
+# Export records and seeded null controls
+python3 Voynich/voynich_cfg_parser.py --input test_corpus.txt --seed 42 --null-trials 50 --format json --output results.json --manifest run.json
 
 # Filter a single transcriber and folio from an external IVTFF corpus
 python3 Voynich/voynich_cfg_parser.py --input transcriptions.ivtff --transcriber H --folio f1r
@@ -80,7 +90,38 @@ run_benchmark(tokens, label="Six-token example", trials=1000, seed=42)
 PY
 ```
 
-For transcriber-labelled IVTFF input, `--transcriber` selects one transcription and `--folio` filters a folio. IVTFF line records without transcriber codes, such as those in the available ZL3b-n file, are not supported. The primary parser's `--json` outputs token-level results; the experimental parser's CSV and JSONL formats output per-folio summaries. The experimental mode thresholds differ from the primary classifier's thresholds.
+For transcriber-labelled IVTFF input, `--transcriber` selects one transcription and `--folio` filters a folio. IVTFF line records without transcriber codes, such as those in the available ZL3b-n file, are not supported. The primary parser's `--json` is an alias for `--format json`; the experimental parser's CSV and JSONL formats output per-folio summaries. The experimental mode thresholds differ from the primary classifier's thresholds.
+
+### Primary CLI exports and controls
+
+`--seed INT` defaults to 42 and uses an isolated random generator. Set
+`--null-trials N` (default 0) to compare the observed valid fraction against
+within-token shuffles and a first-order character Markov model, including
+word-start and end transitions. Each trial generates the original number of
+words. The Markov model preserves transition probabilities in expectation,
+not exact counts or word lengths. Null SD is the sample standard deviation
+(zero for one trial); zero SD yields JSON `null` for the z-score. The
+upper-tail empirical p-value counts null rates greater than or equal to the
+observed rate, with a +1 correction. Empty inputs cannot run null trials.
+
+`--format txt|json|csv|tsv` defaults to the existing text report; `--output PATH`
+writes it to a file instead of stdout. JSON contains summary metrics,
+`outliers`, optional `null_controls`, and a `tokens` array. CSV and TSV contain
+one record per token with the locus, token, status, six slots, and
+`failure_reason` columns. Outlier rates use all input tokens as the denominator;
+top tokens are ordered by decreasing frequency and alphabetically for ties.
+Failure reasons are heuristic furthest-reachable grammar-stage diagnostics,
+not unique explanations of ambiguous segmentations. Standalone delimiters
+and tokens without letters have their own reasons.
+
+`--manifest PATH` writes sorted JSON with corpus and primary reference
+ruleset SHA-256 hashes, runtime, seed, semantic CLI parameters, summary
+metrics, and implementation hashes. Output paths and inline input text are
+omitted from CLI parameters; inline input is identified by its hash.
+For byte-identical manifests, `timestamp_utc` uses `SOURCE_DATE_EPOCH` (Unix
+seconds), defaulting to `1970-01-01T00:00:00Z` when unset rather than recording
+wall-clock time. Set the variable to a known release or run timestamp when
+one is required. Runtime/platform changes can still change a manifest.
 
 ### IVTFF tokenization limitations
 
@@ -95,7 +136,12 @@ and the notation notes in the [Landini–Stolfi interlinear corpus](https://raw.
 corpus, whose downloaded bytes had SHA-256
 `ab6f89c1e33352c030e9c9a81ff494b1743e9af3a3a59b95e37c979e39267f21`.
 
-The reader **fails rather than silently resolve or discard** uncertainty and
+The primary CLI additionally strips inline `<...>`, `[...]`, and `{...}`
+content and `#` comments before parsing selected records. This is a lossy
+preprocessing choice: bracketed alternate readings and ligatures are removed,
+not resolved; retain the original input and its manifest hash. The shared
+reader used by the audit and experimental programs does not strip these tags.
+The shared reader **fails rather than silently resolve or discard** uncertainty and
 other unsupported notation, reporting the line and locator. This includes
 uncertain spaces (`,`), unreadable characters (`?`), alternate readings,
 ligature braces, alignment fillers (`!` and `%`), extended glyphs, text tags,
