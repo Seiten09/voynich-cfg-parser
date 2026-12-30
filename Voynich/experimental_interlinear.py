@@ -245,7 +245,7 @@ def _select_input_text(
             raise ValueError("--folio can only be used with an IVTFF input file")
         return input_text, None
 
-    folios = parse_ivtff(input_text, transcriber=transcriber)
+    folios = parse_ivtff(input_text, transcriber=transcriber, folio=folio)
     if folio is not None:
         if folio not in folios:
             raise ValueError(

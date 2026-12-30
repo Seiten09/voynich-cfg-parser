@@ -24,7 +24,7 @@ from audit_table1 import load_ivtff_by_folio  # noqa: E402
 
 
 SAMPLE_IVTFF = """# IVTFF test fixture
-<f1r.1;H>qokedy.shedy <!comment> [uncertain] {variant}
+<f1r.1;H>qokedy.shedy <!comment>
 <f1r.1;C>qokain
 <f1r.2;H>otaly
 <f1v.1;C>qokedy
@@ -89,12 +89,101 @@ class IvtffTests(unittest.TestCase):
                     self.assertIn("no recognizable transcriber codes", completed.stderr)
                     self.assertNotIn("Traceback", completed.stderr)
 
-    def test_whole_word_tags_and_uncertainty_are_removed(self):
+    def test_comments_paragraph_markers_and_interlinear_alignment(self):
         folios = parse_ivtff(
-            "<f33r.1;H>qokedy<!comment>.shedy[something]{variant}<bad>",
+            "<f33r.1;H><%>qoke dy<!? [x:y],>.shedy<$>",
             transcriber="H",
         )
         self.assertEqual(folios, {"f33r": ["qokedy", "shedy"]})
+
+    def test_source_record_with_manually_enumerated_tokens(self):
+        # LSI_ivtff_0d.txt, IVTFF 1.5, folio f1r locus 3, transcriber H.
+        text = (
+            "#=IVTFF Eva- 1.5\n"
+            "<f1r.3,+P0;H>syaiir.sheky.or.ykaiin.shod.cthoary.cthes.daraiin.sa\n"
+        )
+        self.assertEqual(
+            parse_ivtff(text),
+            {"f1r": ["syaiir", "sheky", "or", "ykaiin", "shod",
+                     "cthoary", "cthes", "daraiin", "sa"]},
+        )
+
+    def test_non_eva_or_malformed_header_is_rejected(self):
+        for header in ("#=IVTFF Curr 1.5", "#=IVTFF", "#=IVTFFX Eva- 1.5"):
+            with self.subTest(header=header):
+                with self.assertRaisesRegex(ValueError, "header must specify the Eva-"):
+                    parse_ivtff(header + "\n<f1r.1;H>qokedy\n")
+
+    def test_selected_records_reject_invalid_locus_numbers(self):
+        for number in ("44a", "0", "1000"):
+            with self.subTest(number=number):
+                with self.assertRaisesRegex(
+                    ValueError, "locus number must be an integer from 1 to 999"
+                ):
+                    parse_ivtff(f"<f112v.{number},+P0;H>qokedy\n")
+        self.assertEqual(
+            parse_ivtff("<f1r.44a,+P0;C>qokedy\n<f1r.1;H>shedy\n"),
+            {"f1r": ["shedy"]},
+        )
+
+    def test_ambiguous_or_unsupported_notation_is_rejected(self):
+        for notation in (
+            "k?iin", "k[o:a]iin", "k[o|a]iin", "qokedy,shedy",
+            "k{oi}in", "qok!edy", "qok%edy", "qok*edy",
+            "qok@128;edy", "qokéedy", "qok<@A=V>edy", "qoke/",
+        ):
+            with self.subTest(notation=notation):
+                with self.assertRaisesRegex(
+                    ValueError, r"line 2 <f1r\.1;H>: ambiguous or unsupported"
+                ):
+                    parse_ivtff("# header\n<f1r.1;H>" + notation)
+
+    def test_folio_and_transcriber_filter_before_validation(self):
+        text = (
+            "<f1r.1;H>qokedy.shedy\n"
+            "<f1r.1;C>qok?dy\n"
+            "<f1v.1;H>qok?dy\n"
+        )
+        self.assertEqual(parse_ivtff(text, folio="f1r"), {"f1r": ["qokedy", "shedy"]})
+        with self.assertRaisesRegex(ValueError, "line 3"):
+            parse_ivtff(text)
+
+    def test_all_clis_reject_ambiguous_transcription(self):
+        with tempfile.TemporaryDirectory() as directory:
+            corpus = os.path.join(directory, "uncertain.ivtff")
+            with open(corpus, "w", encoding="utf-8") as source:
+                source.write("<f1r.1;H>qok?dy\n")
+            for script, option in (
+                ("voynich_cfg_parser.py", "--input"),
+                ("experimental_interlinear.py", "--input"),
+                ("audit_table1.py", "--corpus"),
+                ("audit_controls.py", "--corpus"),
+            ):
+                with self.subTest(script=script):
+                    completed = subprocess.run(
+                        [sys.executable, os.path.join(VOYNICH_DIR, script), option, corpus],
+                        capture_output=True,
+                        text=True,
+                    )
+                    self.assertEqual(completed.returncode, 2)
+                    self.assertEqual(completed.stdout, "")
+                    self.assertIn("line 1 <f1r.1;H>: ambiguous or unsupported", completed.stderr)
+                    self.assertNotIn("Traceback", completed.stderr)
+
+    def test_folio_clis_ignore_uncertainty_outside_selected_folio(self):
+        with tempfile.TemporaryDirectory() as directory:
+            corpus = os.path.join(directory, "selected.ivtff")
+            with open(corpus, "w", encoding="utf-8") as source:
+                source.write("<f1r.1;H>qokedy\n<f1v.1;H>qok?dy\n")
+            for script in ("voynich_cfg_parser.py", "experimental_interlinear.py"):
+                with self.subTest(script=script):
+                    completed = subprocess.run(
+                        [sys.executable, os.path.join(VOYNICH_DIR, script),
+                         "--input", corpus, "--folio", "f1r"],
+                        capture_output=True,
+                        text=True,
+                    )
+                    self.assertEqual(completed.returncode, 0, completed.stderr)
 
     def test_missing_file_is_reported_by_audit_loader(self):
         with tempfile.TemporaryDirectory() as directory:

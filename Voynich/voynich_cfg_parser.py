@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-voynich_cfg_parser.py (v3.0.0)
+voynich_cfg_parser.py (v4.0.0)
 Deterministic Six-Slot Context-Free Grammar (CFG) Parser and Algorithmic Currier
 Language A/B Threshold Classifier for Beinecke MS 408 (The Voynich Manuscript).
 
@@ -189,7 +189,7 @@ def main() -> None:
     from ivtff import has_ivtff_records, parse_ivtff
 
     parser = argparse.ArgumentParser(
-        description="Parse EVA Voynich text with the v3.0.0 six-slot CFG parser."
+        description="Parse EVA Voynich text with the v4.0.0 six-slot CFG parser."
     )
     parser.add_argument(
         "--text",
@@ -240,7 +240,9 @@ def main() -> None:
                 input_transcriber = (
                     args.transcriber if args.transcriber is not None else "H"
                 )
-                folios = parse_ivtff(text, transcriber=input_transcriber)
+                folios = parse_ivtff(
+                    text, transcriber=input_transcriber, folio=args.folio
+                )
             except ValueError as exc:
                 parser.error(str(exc))
             if args.folio is not None:

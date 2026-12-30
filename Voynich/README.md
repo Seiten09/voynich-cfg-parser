@@ -1,11 +1,16 @@
-# Voynich CFG Parser (`v3.0.0`)
+# Voynich CFG Parser (`v4.0.0`)
 [![Tests](https://github.com/Seiten09/voynich-cfg-parser/actions/workflows/tests.yml/badge.svg)](https://github.com/Seiten09/voynich-cfg-parser/actions/workflows/tests.yml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25709376.svg)](https://doi.org/10.5281/zenodo.25709376)
 
 Deterministic, zero-dependency Python 3.8+ parser, Currier Mode A/B classifier, and Monte Carlo audit suite for Voynich Manuscript (Beinecke MS 408) EVA transliterations.
 ![Primary parser six-slot CFG word anatomy](slot_anatomy.svg)
 
-## What's New in `v3.0.0`
+## What's New in `v4.0.0`
+
+- Reject ambiguous or unsupported IVTFF notation and invalid locus numbers rather than silently normalizing them.
+- Add a reproducible exploratory comparison with an independent IVTFF implementation; this is not a scientific gold standard.
+
+## `v3.0.0` Changes
 
 - Added [`voynich_first_folios.pdf`](../voynich_first_folios.pdf), containing the first 20 pages of the [Wikimedia Commons manuscript PDF](https://commons.wikimedia.org/wiki/File:Voynich_Manuscript.pdf). This is a reference image document, not a transcription input to the parser.
 
@@ -78,6 +83,80 @@ PY
 ```
 
 For transcriber-labelled IVTFF input, `--transcriber` selects one transcription and `--folio` filters a folio. IVTFF line records without transcriber codes, such as those in the available ZL3b-n file, are not supported. The primary parser's `--json` outputs token-level results; the experimental parser's CSV and JSONL formats output per-folio summaries. The experimental mode thresholds differ from the primary classifier's thresholds.
+
+### IVTFF tokenization limitations
+
+The shared reader accepts a **restricted EVA subset**, not every IVTFF file.
+If an IVTFF header is present it must specify `Eva-`; headerless inputs are
+assumed to be EVA. The reader treats `.` as a definite word boundary and the
+legacy `-` and `=` as breaks; it ignores interlinear alignment whitespace,
+free comments (`<!...>`), and paragraph tags (`<%>` and `<$>`). These rules
+are informed by the [IVTFF 1.7 specification](https://voynich.nu/data/previous/IVTFF_format_1_7.pdf)
+and the notation notes in the [Landini–Stolfi interlinear corpus](https://raw.githubusercontent.com/HinataSoft/voytools/main/data/LSI_ivtff_0d.txt)
+(IVTFF 1.5). The test suite includes one manually enumerated record from that
+corpus, whose downloaded bytes had SHA-256
+`ab6f89c1e33352c030e9c9a81ff494b1743e9af3a3a59b95e37c979e39267f21`.
+
+The reader **fails rather than silently resolve or discard** uncertainty and
+other unsupported notation, reporting the line and locator. This includes
+uncertain spaces (`,`), unreadable characters (`?`), alternate readings,
+ligature braces, alignment fillers (`!` and `%`), extended glyphs, text tags,
+and wrapped records. Selected loci must also have a numeric identifier from
+1 to 999. Only the selected transcriber and, when specified, folio
+are checked. These rejections are a change from earlier lossy normalization.
+The downloaded Landini–Stolfi file also contains bytes that are not UTF-8;
+the tools require UTF-8 and will report a decoding error instead of silently
+altering the file. Do not remove markers or replace bytes without documenting
+and validating the transformation: doing so can change the evidence.
+
+### Independent implementation comparison
+
+The reproducible exploratory comparison in
+[`tools/compare_ivtff_reference.py`](../tools/compare_ivtff_reference.py)
+uses the separately developed [VCAT parser, profiles and word tokenizer](https://github.com/noah-chelednik/voynich-data/tree/ecd4c8145524d90373535ea3d1617d8190dc8208)
+at commit `ecd4c8145524d90373535ea3d1617d8190dc8208` (MIT license).
+The input is VCAT's separately distributed Landini–Stolfi IVTFF 1.5 file,
+SHA-256 `3f3f2af18cde10efe75c582f49b07b651c3397022fcbfa5854fecc424c121afa`,
+which VCAT documents as Latin-1 and CC0. This is a different byte-for-byte
+copy from the mirror mentioned above. The original source is not modified.
+
+The protocol selects H and C loci emitted by VCAT whose page IDs match
+`f[0-9]+[rv][0-9]*` and whose text contains only lowercase ASCII letters,
+periods, spaces and tabs, including at least one letter. It compares each
+eligible locus to VCAT's `analysis-v1` profile and `split_words`, then checks
+folio-grouped tokens and transcriber selection on the combined eligible
+records. The comparison decodes the reference source as Latin-1, selects
+ASCII records in memory, and supplies those records to this project's
+reader; it does **not** make the original file valid UTF-8 CLI input.
+
+On Python 3.12.3, H matched on **1,684 of 1,684** eligible loci (9,241
+tokens) and C on **369 of 369** (2,339 tokens), with both combined selections
+matching. The filter excluded 3,531 H and 2,181 C loci emitted by VCAT;
+VCAT also reported four malformed source loci before selection. Thus these
+results do not measure performance on excluded or rejected records.
+
+To reproduce, with Python 3.11+ and the GitHub CLI:
+
+```bash
+ref=$(mktemp -d)
+mkdir -p "$ref/parsers" "$ref/vcat"
+rev=ecd4c8145524d90373535ea3d1617d8190dc8208
+gh api -H 'Accept: application/vnd.github.raw+json' "repos/noah-chelednik/voynich-data/contents/parsers/ivtff_parser.py?ref=$rev" > "$ref/parsers/ivtff_parser.py"
+gh api -H 'Accept: application/vnd.github.raw+json' "repos/noah-chelednik/voynich-data/contents/parsers/ivtff_markup.py?ref=$rev" > "$ref/parsers/ivtff_markup.py"
+gh api -H 'Accept: application/vnd.github.raw+json' "repos/noah-chelednik/voynich-data/contents/vcat/profiles.py?ref=$rev" > "$ref/vcat/profiles.py"
+gh api -H 'Accept: application/vnd.github.raw+json' "repos/noah-chelednik/voynich-data/contents/vcat/words.py?ref=$rev" > "$ref/vcat/words.py"
+gh api -H 'Accept: application/vnd.github.raw+json' repos/noah-chelednik/voynich-data/git/blobs/f5e722e709874749b9b4f04b30406c7fb8e67fcc > "$ref/LSI_ivtff_0d.txt"
+python3 tools/compare_ivtff_reference.py --reference-dir "$ref" --corpus "$ref/LSI_ivtff_0d.txt"
+```
+
+The script checks all five file hashes before importing the reference code
+and emits JSON including exclusions, warnings, disagreements, and hashes.
+Agreement between implementations over a convenient subset is not an
+independently reviewed gold standard or held-out evaluation: both use the
+same underlying transliterations and may share errors. It does not validate
+manuscript readings, full IVTFF conformance, grammar, Currier classification,
+or speculative glosses. Independent transcription review and a preregistered,
+representative test set remain necessary.
 
 Each program supports `--manifest PATH` to write a JSON provenance record with input and implementation hashes, runtime details, and run options. The manifest and CSV/JSONL summary schema versions are `1`, separate from the software version.
 
