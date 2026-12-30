@@ -48,6 +48,15 @@ Deterministic, zero-dependency Python 3.8+ parser, Currier Mode A/B classifier, 
 The core slot is required in both grammars. The primary parser treats standalone `s`, `o`, and `y` as unmapped delimiters. Experimental interlinear glosses are speculative and are not translations.
 The primary parser and control audit share one grammar; tests check both parser grammars against their reference rulesets.
 
+The semantic audit excludes cores tagged `uninterpreted_core` by default.
+`core_domains.json` is a hypothesis map derived from repository glosses, not an
+independently validated lexicon; use `--include-uninterpreted` only for an
+explicit sensitivity comparison. The report records frequencies and scored
+folio counts so sparse coverage is visible. `core_domains.sources.json`
+documents the repository-internal gloss hypotheses and domain-grouping choices.
+The dictionary-shuffle null assumes domain labels are exchangeable across
+mapped cores; its result is exploratory, not independent evidence of meaning.
+
 ## Project Layout
 
 - [`voynich_cfg_parser.py`](voynich_cfg_parser.py) — Primary six-slot parser and Currier classifier.

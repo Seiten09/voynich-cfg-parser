@@ -166,6 +166,12 @@ def mean_coherence(all_counts, lexicon):
     return statistics.fmean(vals) if vals else 0.0
 
 
+def scored_lexicon(lexicon, include_uninterpreted=False):
+    if include_uninterpreted:
+        return dict(lexicon)
+    return {core: tag for core, tag in lexicon.items() if tag != "uninterpreted_core"}
+
+
 def permute_lexicon(lexicon, rng):
     cores = sorted(lexicon)
     tags = [lexicon[c] for c in cores]
@@ -174,10 +180,17 @@ def permute_lexicon(lexicon, rng):
 
 
 def null_test(folios, lexicon, trials, seed):
+    if trials < 1:
+        raise ValueError("trials must be at least 1")
+    if not lexicon:
+        raise ValueError("no interpreted cores available for scoring")
     rng = random.Random(seed)
     all_counts = [folio_core_counts(f) for f in folios]
-    observed = mean_coherence(all_counts, lexicon)
-    null = [mean_coherence(all_counts, permute_lexicon(lexicon, rng)) for _ in range(trials)]
+    scored = [c for c in all_counts if coherence(c, lexicon) is not None]
+    if not scored:
+        raise ValueError("no folios contain at least two scored core tokens")
+    observed = mean_coherence(scored, lexicon)
+    null = [mean_coherence(scored, permute_lexicon(lexicon, rng)) for _ in range(trials)]
     mean = statistics.fmean(null) if null else 0.0
     sd = statistics.pstdev(null) if len(null) > 1 else 0.0
     z = (observed - mean) / sd if sd > 0 else 0.0
@@ -189,6 +202,8 @@ def null_test(folios, lexicon, trials, seed):
         "z_score": round(z, 9),
         "empirical_p_value": (ge + 1) / (trials + 1),
         "trials": trials,
+        "folios_scored": len(scored),
+        "folios_excluded_insufficient_tagged_tokens": len(all_counts) - len(scored),
     }
 
 
@@ -198,10 +213,16 @@ def write_json(path, obj):
         fh.write("\n")
 
 
-def run(parsed_path, lexicon_path, out_dir, seed=42, trials=1000):
+def run(parsed_path, lexicon_path, out_dir, seed=42, trials=1000,
+        include_uninterpreted=False):
     os.makedirs(out_dir, exist_ok=True)
     folios = load_folios(parsed_path)
-    lexicon = load_lexicon(lexicon_path)
+    full_lexicon = load_lexicon(lexicon_path)
+    lexicon = scored_lexicon(full_lexicon, include_uninterpreted)
+    core_counts = Counter(
+        token["core"] for folio in folios
+        for line in folio["lines"] for token in line
+    )
     blinded, key = build_blinded_set(folios, seed, random.Random(seed))
     blinded_path = os.path.join(out_dir, "blinded_eval_set.json")
     key_path = os.path.join(out_dir, "unblind_key.json")
@@ -220,6 +241,18 @@ def run(parsed_path, lexicon_path, out_dir, seed=42, trials=1000):
             "unblind_key_sha256": sha256_file(key_path),
         },
         "stage4": null_test(folios, lexicon, trials, seed),
+        "scoring": {
+            "include_uninterpreted": include_uninterpreted,
+            "cores": [
+                {
+                    "core": core,
+                    "frequency": core_counts[core],
+                    "domain_tag": full_lexicon.get(core),
+                    "scored": core in lexicon,
+                }
+                for core in sorted(set(full_lexicon) | set(core_counts))
+            ],
+        },
     }
     write_json(os.path.join(out_dir, "audit_report.json"), report)
     return report
@@ -232,8 +265,19 @@ def main(argv=None):
     p.add_argument("--out-dir", default="audit_out")
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--trials", type=int, default=1000)
+    p.add_argument(
+        "--include-uninterpreted",
+        action="store_true",
+        help="Include cores tagged uninterpreted_core in the coherence test (not recommended).",
+    )
     a = p.parse_args(argv)
-    report = run(a.parsed, a.lexicon, a.out_dir, a.seed, a.trials)
+    if a.trials < 1:
+        p.error("--trials must be at least 1")
+    try:
+        report = run(a.parsed, a.lexicon, a.out_dir, a.seed, a.trials,
+                     a.include_uninterpreted)
+    except ValueError as exc:
+        p.error(str(exc))
     json.dump(report, sys.stdout, indent=2, sort_keys=True)
     print()
 
