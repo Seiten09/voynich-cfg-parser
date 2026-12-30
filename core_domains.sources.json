@@ -1,0 +1,34 @@
+{
+  "method": "Repository-internal, explicitly speculative glosses only; these labels are hypotheses, not validated semantics.",
+  "sources": {
+    "aiin": {
+      "source": "Voynich/experimental_interlinear.py:LEXICON_MODE_A and LEXICON_MODE_B",
+      "mode_a_gloss": "[STATIC-COORD:9]",
+      "mode_b_gloss": "[CYCLE:9]",
+      "assigned_domain": "cycle_static_coordinate",
+      "note": "The shared domain is a broad grouping across differing mode-specific gloss hypotheses."
+    },
+    "al": {
+      "source": "Voynich/experimental_interlinear.py:LEXICON_MODE_A and LEXICON_MODE_B",
+      "mode_a_gloss": "[VEC:to]",
+      "mode_b_gloss": "[VEC:ad]",
+      "assigned_domain": "vector",
+      "note": "Both hypotheses share a vector label but disagree on the gloss."
+    },
+    "ar": {
+      "source": "Voynich/experimental_interlinear.py:LEXICON_MODE_A and LEXICON_MODE_B",
+      "mode_a_gloss": "[VEC:ad]",
+      "mode_b_gloss": "[VEC:ad]",
+      "assigned_domain": "vector",
+      "note": "The identical repository gloss remains speculative."
+    },
+    "or": {
+      "source": "Voynich/experimental_interlinear.py:LEXICON_MODE_A and LEXICON_MODE_B",
+      "mode_a_gloss": "[LIGHT:or]",
+      "mode_b_gloss": "[SPHERE:or]",
+      "assigned_domain": "light_or_sphere",
+      "note": "The assigned domain deliberately preserves both different gloss hypotheses."
+    }
+  },
+  "uninterpreted_policy": "All other primary-parser cores, including 'a' and 'o', are tagged uninterpreted_core. They are excluded from scoring unless --include-uninterpreted is passed."
+}

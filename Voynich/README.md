@@ -1,18 +1,18 @@
-# Voynich CFG Parser (`v4.2.1` — Blind semantic audit)
+# Voynich CFG Parser (`v4.2.2` — Conservative blind semantic validation)
 [![Tests](https://github.com/Seiten09/voynich-cfg-parser/actions/workflows/tests.yml/badge.svg)](https://github.com/Seiten09/voynich-cfg-parser/actions/workflows/tests.yml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25709376.svg)](https://doi.org/10.5281/zenodo.25709376)
 
 Deterministic, zero-dependency Python 3.8+ parser, Currier Mode A/B classifier, and Monte Carlo audit suite for Voynich Manuscript (Beinecke MS 408) EVA transliterations.
 ![Primary parser six-slot CFG word anatomy](slot_anatomy.svg)
 
-## What's New in `v4.2.1`
+## What's New in `v4.2.2`
 
-- Synchronize documentation and citation metadata with the semantic-audit release.
-
-## `v4.2.0` — Blind semantic audit
-
-- Add a standalone seeded semantic audit and an exploratory core-domain mapping.
-  The mapping and glosses are speculative, not translations.
+- Add the conservative `audit_semantic_blind.py` pipeline, excluding
+  uninterpreted cores by default and recording score coverage and gloss
+  provenance. Domain mappings remain speculative hypotheses, not translations.
+- Add a 30-seed dictionary-shuffle negative-control benchmark on the eligible
+  H-transcriber corpus subset. With 1,000 trials per seed, p-values ranged
+  from 0.633 to 0.704; this is exploratory, not semantic validation.
 
 ## `v4.1.0`
 
@@ -47,6 +47,15 @@ Deterministic, zero-dependency Python 3.8+ parser, Currier Mode A/B classifier, 
 
 The core slot is required in both grammars. The primary parser treats standalone `s`, `o`, and `y` as unmapped delimiters. Experimental interlinear glosses are speculative and are not translations.
 The primary parser and control audit share one grammar; tests check both parser grammars against their reference rulesets.
+
+The semantic audit excludes cores tagged `uninterpreted_core` by default.
+`core_domains.json` is a hypothesis map derived from repository glosses, not an
+independently validated lexicon; use `--include-uninterpreted` only for an
+explicit sensitivity comparison. The report records frequencies and scored
+folio counts so sparse coverage is visible. `core_domains.sources.json`
+documents the repository-internal gloss hypotheses and domain-grouping choices.
+The dictionary-shuffle null assumes domain labels are exchangeable across
+mapped cores; its result is exploratory, not independent evidence of meaning.
 
 ## Project Layout
 

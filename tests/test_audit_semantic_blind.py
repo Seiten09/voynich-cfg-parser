@@ -119,6 +119,48 @@ class Tests(unittest.TestCase):
         self.assertEqual(A.coherence(Counter({"a": 1, "c": 1}), LEX), 0.0)
         self.assertIsNone(A.coherence(Counter({"a": 1}), LEX))
 
+    def test_uninterpreted_cores_are_excluded_unless_explicitly_included(self):
+        lexicon = {"a": "X", "b": "uninterpreted_core", "c": "Y"}
+        self.assertEqual(A.scored_lexicon(lexicon), {"a": "X", "c": "Y"})
+        self.assertEqual(A.scored_lexicon(lexicon, True), lexicon)
+
+        lex_path = write(self.tmp.name, "partial_lexicon.json", lexicon)
+        default = A.run(
+            self.parsed, lex_path, os.path.join(self.tmp.name, "default"), 42, 20
+        )
+        included = A.run(
+            self.parsed, lex_path, os.path.join(self.tmp.name, "included"), 42, 20, True
+        )
+        self.assertFalse(default["scoring"]["include_uninterpreted"])
+        self.assertTrue(included["scoring"]["include_uninterpreted"])
+        default_cores = {entry["core"]: entry for entry in default["scoring"]["cores"]}
+        self.assertFalse(default_cores["b"]["scored"])
+        self.assertTrue(default_cores["b"]["frequency"] > 0)
+        included_cores = {entry["core"]: entry for entry in included["scoring"]["cores"]}
+        self.assertTrue(included_cores["b"]["scored"])
+
+    def test_null_test_rejects_empty_scoring_cohorts(self):
+        folios = [{"folio": "f1r", "section": "", "lines": [[tok("a")]]}]
+        with self.assertRaisesRegex(ValueError, "no interpreted cores"):
+            A.null_test(folios, {}, 10, 42)
+        with self.assertRaisesRegex(ValueError, "at least two scored core tokens"):
+            A.null_test(folios, {"a": "X"}, 10, 42)
+        with self.assertRaisesRegex(ValueError, "trials must be at least 1"):
+            A.null_test(folios, {"a": "X"}, 0, 42)
+
+    def test_domain_provenance_matches_scored_core_tags(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root, "core_domains.json"), encoding="utf-8") as fh:
+            lexicon = json.load(fh)
+        with open(os.path.join(root, "core_domains.sources.json"), encoding="utf-8") as fh:
+            sources = json.load(fh)
+        mapped = {core for core, domain in lexicon.items() if domain != "uninterpreted_core"}
+        self.assertEqual(mapped, set(sources["sources"]))
+        for core, evidence in sources["sources"].items():
+            self.assertEqual(evidence["assigned_domain"], lexicon[core])
+        self.assertEqual(lexicon["a"], "uninterpreted_core")
+        self.assertEqual(lexicon["o"], "uninterpreted_core")
+
     def test_null_detects_structure(self):
         folios = [{"folio": f"f{i}", "section": "", "lines": [[tok(c) for c in cs]]}
                   for i, cs in enumerate(["aab", "aba", "cdd", "dcd", "eef", "efe", "ggh", "ghg"])]
