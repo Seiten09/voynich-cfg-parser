@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """
 voynich_cfg_parser.py (v4.1.0)
 Deterministic Six-Slot Context-Free Grammar (CFG) Parser and Algorithmic Currier

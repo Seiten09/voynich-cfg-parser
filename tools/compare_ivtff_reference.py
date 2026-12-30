@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """Compare a restricted IVTFF subset with a pinned external implementation."""
 
 import argparse

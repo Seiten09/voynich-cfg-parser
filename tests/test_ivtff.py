@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 import hashlib
 import json
 import os
@@ -42,7 +43,8 @@ class IvtffTests(unittest.TestCase):
             parse_ivtff(SAMPLE_IVTFF, transcriber="Z")
 
     def test_audit_loaders_share_transcriber_selection(self):
-        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as corpus:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", delete=False) as corpus:
+            self.addCleanup(os.unlink, corpus.name)
             corpus.write(SAMPLE_IVTFF)
             corpus.flush()
             self.assertEqual(

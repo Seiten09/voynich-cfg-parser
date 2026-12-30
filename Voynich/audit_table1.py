@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """
 audit_table1.py
 Folio-Level & Quire-Level Table 1 Audit Script for the Currier-Stolfi-CFG (v4.1.0)

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Seeded null models and structural outlier summaries."""
 
 from collections import Counter, defaultdict

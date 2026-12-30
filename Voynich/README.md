@@ -43,7 +43,7 @@ Deterministic, zero-dependency Python 3.8+ parser, Currier Mode A/B classifier, 
 
 - **Terminal vocabularies:** Both parsers and their reference grammars include the cores `eol`, `achy`, `ore`, `re`, and `aiin`, and suffix `ny`. Their complete grammars and segmentation choices differ.
 - **Regression coverage:** The primary parser accepts `qokedy sholdy cthres dkeoliiidy qokaiiny fachys` (6/6). `chcthy` remains an unmapped outlier.
-- **CI:** The test workflow runs on Python 3.10–3.13 on pushes, pull requests, or manual dispatch. The suite includes manifest and audit checks.
+- **CI:** The test workflow runs on Linux, macOS, and Windows with Python 3.10–3.12 on pushes, pull requests, or manual dispatch. The suite includes manifest and audit checks.
 
 The core slot is required in both grammars. The primary parser treats standalone `s`, `o`, and `y` as unmapped delimiters. Experimental interlinear glosses are speculative and are not translations.
 The primary parser and control audit share one grammar; tests check both parser grammars against their reference rulesets.
@@ -94,7 +94,7 @@ python3 Voynich/audit_table1.py
 python3 Voynich/audit_controls.py --trials 1000 --seed 42
 
 # Run the full test suite
-python3 -m unittest discover -s tests -v
+python3 -m unittest discover -v
 ```
 
 The six-token example has 100% primary CFG compliance, 50% `-dy`, and 33.33% `qo-`; the primary classifier reports Language B. It is a small illustrative sample, not a corpus-wide result. To benchmark those exact tokens rather than the built-in audit corpus:

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """Blind semantic validation audit for voynich-cfg-parser outputs.
 
 Input: the parser's JSON result object (with a flat "tokens" array), or its

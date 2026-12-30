@@ -1,0 +1,29 @@
+{
+  "@context": "https://doi.org/10.5063/schema/codemeta-2.0",
+  "@type": "SoftwareSourceCode",
+  "name": "voynich-cfg-parser: Deterministic Six-Slot Context-Free Grammar and Negative-Control Audit Suite for Beinecke MS 408",
+  "description": "A zero-dependency Python deterministic six-slot context-free grammar parser, interlinear segmenter, and seeded Monte Carlo negative-control and exploratory semantic audit suite for the Voynich Manuscript. Semantic glosses and domain assignments are speculative.",
+  "author": [
+    {
+      "@type": "Person",
+      "@id": "https://orcid.org/0009-0009-2218-6583",
+      "givenName": "Erik",
+      "familyName": "Catalan"
+    }
+  ],
+  "version": "4.2.2",
+  "datePublished": "2026-12-30",
+  "identifier": "https://doi.org/10.5281/zenodo.25709376",
+  "url": "https://github.com/Seiten09/voynich-cfg-parser",
+  "codeRepository": "https://github.com/Seiten09/voynich-cfg-parser",
+  "license": "https://spdx.org/licenses/MIT",
+  "programmingLanguage": "Python",
+  "keywords": [
+    "voynich-manuscript",
+    "beinecke-ms-408",
+    "context-free-grammar",
+    "computational-linguistics",
+    "morphological-analysis",
+    "python"
+  ]
+}

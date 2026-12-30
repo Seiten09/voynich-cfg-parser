@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Token ingestion and record serialization for the primary parser."""
 
 import csv

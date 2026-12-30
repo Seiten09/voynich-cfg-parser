@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 import csv
 import hashlib
 import io
@@ -94,7 +95,8 @@ class ExperimentalInterlinearTests(unittest.TestCase):
         self.assertEqual(result["metrics"]["token_count"], 2)
 
     def test_ivtff_cli_selects_requested_transcriber_and_folio(self):
-        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as corpus:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", delete=False) as corpus:
+            self.addCleanup(os.unlink, corpus.name)
             corpus.write(
                 "<f1r.1;H>qokedy.ar\n"
                 "<f1r.1;C>cphol\n"
@@ -124,7 +126,8 @@ class ExperimentalInterlinearTests(unittest.TestCase):
         )
 
     def test_ivtff_cli_reports_missing_transcriber(self):
-        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as corpus:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", delete=False) as corpus:
+            self.addCleanup(os.unlink, corpus.name)
             corpus.write("<f1r.1;H>qokedy\n<f1r.1;C>cphol\n")
             corpus.flush()
             completed = subprocess.run(
@@ -143,7 +146,8 @@ class ExperimentalInterlinearTests(unittest.TestCase):
         self.assertIn("available codes: C, H", completed.stderr)
 
     def test_ivtff_cli_parses_all_selected_folios_when_unspecified(self):
-        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as corpus:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", delete=False) as corpus:
+            self.addCleanup(os.unlink, corpus.name)
             corpus.write(
                 "<f1r.1;H>qokedy.ar\n"
                 "<f1r.1;C>cphol\n"
@@ -169,7 +173,8 @@ class ExperimentalInterlinearTests(unittest.TestCase):
         )
 
     def test_plain_text_folio_selection_is_rejected(self):
-        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as corpus:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", delete=False) as corpus:
+            self.addCleanup(os.unlink, corpus.name)
             corpus.write("qokedy ar\n")
             corpus.flush()
             completed = subprocess.run(
@@ -188,7 +193,8 @@ class ExperimentalInterlinearTests(unittest.TestCase):
         self.assertIn("only be used with an IVTFF", completed.stderr)
 
     def test_plain_text_input_file_is_supported(self):
-        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as corpus:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", delete=False) as corpus:
+            self.addCleanup(os.unlink, corpus.name)
             corpus.write("qokedy ar\n")
             corpus.flush()
             completed = subprocess.run(
@@ -210,7 +216,8 @@ class ExperimentalInterlinearTests(unittest.TestCase):
         )
 
     def test_missing_ivtff_folio_is_reported(self):
-        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as corpus:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", delete=False) as corpus:
+            self.addCleanup(os.unlink, corpus.name)
             corpus.write("<f1r.1;H>qokedy\n")
             corpus.flush()
             completed = subprocess.run(
@@ -229,7 +236,8 @@ class ExperimentalInterlinearTests(unittest.TestCase):
         self.assertIn("folio 'f2r' has no records", completed.stderr)
 
     def test_empty_folio_and_transcriber_values_are_rejected(self):
-        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as corpus:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", delete=False) as corpus:
+            self.addCleanup(os.unlink, corpus.name)
             corpus.write("<f1r.1;H>qokedy\n")
             corpus.flush()
             empty_folio = subprocess.run(
@@ -392,7 +400,8 @@ class ExperimentalInterlinearTests(unittest.TestCase):
         self.assertIn("must not overwrite", completed.stderr)
 
     def test_csv_batch_output_has_one_row_per_selected_folio(self):
-        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as corpus:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", delete=False) as corpus:
+            self.addCleanup(os.unlink, corpus.name)
             corpus.write(
                 "<f1r.1;H>qokedy.ar.pcheol\n"
                 "<f1r.1;C>cphol\n"
@@ -421,7 +430,8 @@ class ExperimentalInterlinearTests(unittest.TestCase):
         self.assertEqual(json.loads(rows[0]["outliers"]), {"pcheol": 1})
 
     def test_jsonl_batch_output_has_one_json_object_per_folio(self):
-        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as corpus:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", delete=False) as corpus:
+            self.addCleanup(os.unlink, corpus.name)
             corpus.write("<f1r.1;H>qokedy\n<f1v.1;H>cthor\n")
             corpus.flush()
             completed = subprocess.run(

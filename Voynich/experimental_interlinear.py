@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """Experimental, deterministic EVA segmentation with explicitly speculative glosses."""
 
 import argparse

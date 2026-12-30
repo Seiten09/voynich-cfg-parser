@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 import hashlib
 import json
 import os
@@ -362,7 +363,8 @@ class ParserTests(unittest.TestCase):
         self.assertIn("must not overwrite", completed.stderr)
 
     def test_ivtff_cli_transcriber_and_folio_selection(self):
-        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as corpus:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", delete=False) as corpus:
+            self.addCleanup(os.unlink, corpus.name)
             corpus.write(
                 "<f1r.1;H>qokedy.shedy\n"
                 "<f1r.1;C>qokain\n"

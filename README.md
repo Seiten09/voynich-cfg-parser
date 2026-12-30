@@ -6,6 +6,8 @@
 Deterministic, zero-dependency Python 3.8+ tools for evaluating six-slot EVA text patterns and Currier Mode A/B shifts in the Voynich Manuscript (Beinecke MS 408). Version `v4.2.2` adds a conservative blind semantic validation pipeline and a 30-seed H-corpus dictionary-shuffle negative-control benchmark.
 
 See [Voynich/README.md](Voynich/README.md) for CLI usage, regression examples, and benchmark instructions.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for testing and reproducibility guidance,
+and [CHANGELOG.md](CHANGELOG.md) for release history.
 
 ## Highlights
 
