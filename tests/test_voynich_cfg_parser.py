@@ -72,6 +72,20 @@ class ParserTests(unittest.TestCase):
             ["qokedy", "shedy", "qokain", "ar"],
         )
 
+    def test_v221_compound_and_bench_gallows_tokens(self):
+        result = parse_sequence(
+            "qokedy sholdy cthres dkeoliiidy qokaiiny fachys"
+        )
+        self.assertEqual(result["total_tokens"], 6)
+        self.assertEqual(result["valid_cfg_count"], 6)
+        self.assertEqual(result["cfg_compliance_pct"], 100.0)
+        self.assertEqual(result["p_dy_pct"], 50.0)
+        self.assertEqual(result["p_qo_pct"], 33.33)
+        self.assertEqual(
+            [item["status"] for item in result["tokens"]],
+            ["VALID_CFG"] * 6,
+        )
+
     def test_standalone_delimiters_remain_invalid(self):
         result = parse_sequence("s o y")
         self.assertEqual(result["delimiter_count"], 3)
