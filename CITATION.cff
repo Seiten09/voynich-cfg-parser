@@ -6,7 +6,7 @@ authors:
   - family-names: "Catalan"
     given-names: "Erik"
     orcid: "https://orcid.org/0009-0009-2218-6583"
-version: "2.3.0"
+version: "3.0.0"
 date-released: "2026-12-30"
 doi: "10.5281/zenodo.25709376"
 url: "https://github.com/Seiten09/voynich-cfg-parser"

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 audit_controls.py
-Negative-Control & Shuffle Benchmark Suite for the Currier-Stolfi-CFG (v2.3.0)
+Negative-Control & Shuffle Benchmark Suite for the Currier-Stolfi-CFG (v3.0.0)
 Voynich Manuscript (Beinecke MS 408) Operational Grammar.
 
 Supports running against a transcriber-labelled IVTFF transliteration corpus
@@ -171,7 +171,7 @@ def run_benchmark(voynich_tokens, label: str, trials: int = 1000, seed: int = 42
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Run negative-control & shuffle validation benchmarks for the Voynich v2.3.0 CFG parser."
+        description="Run negative-control & shuffle validation benchmarks for the Voynich v3.0.0 CFG parser."
     )
     parser.add_argument(
         "--corpus",
