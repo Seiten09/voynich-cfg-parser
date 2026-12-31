@@ -19,5 +19,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python-version }}
+      - name: Install dependencies
+        run: python -m pip install -r requirements-bayes.txt
       - name: Run tests
-        run: python -m unittest discover -v
+        run: python -m pytest voynich_bayes tests -v
