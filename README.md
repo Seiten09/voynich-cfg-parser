@@ -47,7 +47,7 @@ mapping of core tokens to domain tags:
 
 ```sh
 python Voynich/voynich_cfg_parser.py --input corpus.ivtff --format json --output results.json
-python audit_semantic_blind.py --parsed results.json --lexicon core_domains.json --out-dir audit_out --seed 42 --trials 1000
+python -m voynich_bayes.analysis.audit_semantic_blind --parsed results.json --lexicon core_domains.json --out-dir audit_out --seed 42 --trials 1000
 ```
 
 The audit accepts parser JSON or CSV exports with IVTFF loci. It writes the

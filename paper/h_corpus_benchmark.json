@@ -26,7 +26,7 @@
     "Voynich/provenance.py": "d5dbd7e90f70272ed5565311c86f69ba30e41099a2a42f57daf04a66359a6802",
     "Voynich/stats_controls.py": "6181be630d26b7732843859756d572e74724b2e0cbe2db46384cc408b64c4d25",
     "Voynich/voynich_cfg_parser.py": "6a1f19de53b2312f2ad682c3a6ce4d4b58a7ba1480d1198b0c156356a5f8e08a",
-    "audit_semantic_blind.py": "08877f561dcf39698d2df5ac8bd4a8b91164fdfa7417c9d7a7494d3bcfda5328",
+    "voynich_bayes/analysis/audit_semantic_blind.py": "08877f561dcf39698d2df5ac8bd4a8b91164fdfa7417c9d7a7494d3bcfda5328",
     "scripts/reproduce_h_corpus_benchmark.py": "381452e44e541e984bcc4d9beb534f2f83f668a7826798dbdd5dd3151ac564f9"
   },
   "inputs": {

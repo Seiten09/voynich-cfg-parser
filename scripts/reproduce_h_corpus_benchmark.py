@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-import audit_semantic_blind as audit
+from voynich_bayes.analysis import audit_semantic_blind as audit
 
 FIXTURE = ROOT / "tests" / "fixtures" / "lsi_h_eligible.txt"
 LEXICON = ROOT / "core_domains.json"
@@ -24,7 +24,7 @@ SOURCE_SHA256 = {
 }
 RECORD = re.compile(r"(<f[0-9]+[rv][0-9]*\.[^>]*;H>)\s*([a-z. \t]+)")
 IMPLEMENTATIONS = (
-    "audit_semantic_blind.py",
+    "voynich_bayes/analysis/audit_semantic_blind.py",
     "Voynich/voynich_cfg_parser.py",
     "Voynich/io_adapter.py",
     "Voynich/ivtff.py",
