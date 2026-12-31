@@ -1,7 +1,7 @@
 import random
 
-from corpus.voynich_loader import parse_ivtff
-from validation.nuisance import evaluate_cross_scribe, residualize_nuisance
+from voynich_bayes.corpus.voynich_loader import parse_ivtff
+from voynich_bayes.validation.nuisance import evaluate_cross_scribe, residualize_nuisance
 
 
 def _corpus(topic_weight, type_follows_scribe=False, seed=0):

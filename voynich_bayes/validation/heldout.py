@@ -8,7 +8,7 @@ from collections import Counter, defaultdict
 
 import numpy as np
 
-from analysis.features import featurize
+from voynich_bayes.analysis.features import featurize
 
 
 def leaf_id(page):

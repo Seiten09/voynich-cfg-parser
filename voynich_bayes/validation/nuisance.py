@@ -9,8 +9,8 @@ import numpy as np
 from scipy.optimize import minimize
 from scipy.special import log_softmax
 
-from analysis.features import featurize
-from validation.heldout import _naive_bayes, leaf_id
+from voynich_bayes.analysis.features import featurize
+from voynich_bayes.validation.heldout import _naive_bayes, leaf_id
 
 
 def _shuffle_leaves(labels, strata, rng):

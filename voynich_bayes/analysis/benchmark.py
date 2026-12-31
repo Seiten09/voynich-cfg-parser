@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import sys
 
-from corpus.voynich_loader import load_ivtff
-from validation.heldout import cross_validate, evaluate_within_strata, permutation_pvalue
+from voynich_bayes.corpus.voynich_loader import load_ivtff
+from voynich_bayes.validation.heldout import cross_validate, evaluate_within_strata, permutation_pvalue
 
 FEATURES = ("word", "ngram", "affix", "word+ngram")
 

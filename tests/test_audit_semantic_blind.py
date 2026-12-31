@@ -10,7 +10,7 @@ import unittest
 from collections import Counter
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-import audit_semantic_blind as A
+from voynich_bayes.analysis import audit_semantic_blind as A
 
 
 def tok(core, prefix="", suffix="", mantle="", gallows="", tally=""):

@@ -1,13 +1,13 @@
 import pytest
 
-from analysis.features import decompose, featurize
-from analysis.synthetic import structured_corpus
-from validation.expert_review_parser import (agreement, majority_labels, make_review_packet,
+from voynich_bayes.analysis.features import decompose, featurize
+from voynich_bayes.analysis.synthetic import structured_corpus
+from voynich_bayes.validation.expert_review_parser import (agreement, majority_labels, make_review_packet,
                                              parse_ratings_csv, replication_convergence, unblind)
-from validation.heldout import (classification_report, cross_validate, evaluate_heldout,
+from voynich_bayes.validation.heldout import (classification_report, cross_validate, evaluate_heldout,
                                 evaluate_within_strata, leaf_id, learn_mapping,
                                 permutation_pvalue, split_folios)
-from validation.prereg import evaluate_prereg, freeze
+from voynich_bayes.validation.prereg import evaluate_prereg, freeze
 
 
 def test_split_is_disjoint_stratified_and_reproducible():

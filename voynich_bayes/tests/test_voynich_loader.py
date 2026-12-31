@@ -1,7 +1,7 @@
 import pytest
 
-from corpus.voynich_loader import IVTFFError, load_ivtff, parse_ivtff
-from validation.heldout import evaluate_heldout, learn_mapping, split_folios
+from voynich_bayes.corpus.voynich_loader import IVTFFError, load_ivtff, parse_ivtff
+from voynich_bayes.validation.heldout import evaluate_heldout, learn_mapping, split_folios
 
 # Invented EVA text in IVTFF layout
 FIXTURE = """\
