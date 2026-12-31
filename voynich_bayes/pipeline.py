@@ -33,7 +33,7 @@ def _skip(fn, *args, **kwargs):
 
 
 def run_pipeline(path, by="illustration", features=FEATURES, k=5, repeats=3, n_perm=99, seed=0,
-                 **load_options):
+                 nuisance_perm=0, **load_options):
     corpus = load_ivtff(path, **load_options)
     folios, cats = corpus.split_inputs(by)
     if len(set(cats.values())) < 2:
@@ -45,7 +45,7 @@ def run_pipeline(path, by="illustration", features=FEATURES, k=5, repeats=3, n_p
     report = {
         "caveat": CAVEAT,
         "settings": {"by": by, "features": list(features), "k": k, "repeats": repeats,
-                     "n_perm": n_perm, "seed": seed, **load_options},
+                     "n_perm": n_perm, "nuisance_perm": nuisance_perm, "seed": seed, **load_options},
         "corpus": {"pages": len(folios), "tokens": sum(map(len, folios.values())),
                    "labels": dict(Counter(cats.values())), "dropped_words": dict(corpus.dropped)},
         "pooled": {}, "within_language": {}, "cross_scribe": {}, "nuisance": {},
@@ -60,22 +60,34 @@ def run_pipeline(path, by="illustration", features=FEATURES, k=5, repeats=3, n_p
         report["cross_scribe"][feats] = _skip(evaluate_cross_scribe, folios, cats, scribes,
                                               features=feats, n_perm=n_perm, seed=seed)
         report["nuisance"][feats] = _skip(residualize_nuisance, folios, cats, scribes, quires,
-                                          features=feats, n_perm=n_perm, seed=seed)
+                                          features=feats, n_perm=nuisance_perm, seed=seed)
     report["summary"] = summarise(report)
     return report
 
 
 def summarise(report, alpha=0.05):
-    """Per feature kind: does pooled held-out balanced accuracy beat chance at `alpha`?"""
+    """Per feature kind: pooled held-out result, then whether it survives the scribe/quire control.
+
+    The pooled test alone mixes illustration with scribe, quire and language. The control is
+    passed only if the log-linear model's held-out gain from adding illustration has a 95%
+    interval entirely above zero.
+    """
     out = {}
     for feats, row in report["pooled"].items():
         cv, p = row["cv"], row["p_value"]
         if "skipped" in cv or isinstance(p, dict):
             out[feats] = "not testable"
             continue
-        chance = 1 / cv["n_classes"]
-        out[feats] = ("above chance" if cv["balanced_accuracy"] > chance and p < alpha
-                      else "indistinguishable from chance")
+        if not (cv["balanced_accuracy"] > 1 / cv["n_classes"] and p < alpha):
+            out[feats] = "indistinguishable from chance"
+            continue
+        nuisance = report["nuisance"].get(feats, {})
+        if "skipped" in nuisance or "gain_ci" not in nuisance:
+            out[feats] = "above chance; scribe/quire control not run"
+        elif nuisance["gain_ci"][0] > 0:
+            out[feats] = "above chance and survives scribe/quire control"
+        else:
+            out[feats] = "above chance, not robust to scribe/quire control"
     return out
 
 
@@ -87,12 +99,16 @@ def main(argv=None):
     ap.add_argument("--features", default=",".join(FEATURES))
     ap.add_argument("--repeats", type=int, default=3)
     ap.add_argument("--n-perm", type=int, default=99)
+    ap.add_argument("--nuisance-perm", type=int, default=0,
+                    help="permutations for the log-linear scribe/quire control (each refits the "
+                         "model; about a minute per fit on the full manuscript)")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--mode", choices=["primary", "strict"], default="primary")
     ap.add_argument("--out", help="write the JSON report here (default: stdout)")
     a = ap.parse_args(argv)
     report = run_pipeline(a.path, a.by, tuple(a.features.split(",")), repeats=a.repeats,
-                          n_perm=a.n_perm, seed=a.seed, mode=a.mode)
+                          n_perm=a.n_perm, seed=a.seed, nuisance_perm=a.nuisance_perm,
+                          mode=a.mode)
     text = json.dumps(report, indent=2, sort_keys=True, default=str)
     if a.out:
         with open(a.out, "w", encoding="utf-8") as fh:

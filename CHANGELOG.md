@@ -5,10 +5,11 @@ Run `python -m unittest discover` from the repository root. Randomized controls
 use local seeded generators, defaulting to 42; record the seed and inputs for
 reproducible experiments. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Unreleased
+## v4.4.1 - 2026-12-31
 
 - Add `python -m voynich_bayes.pipeline`, an end-to-end held-out evaluation of an IVTFF
-  transcription with a JSON report.
+  transcription with a JSON report. Its summary states whether a pooled result survives the
+  scribe/quire control; `--nuisance-perm` sets the (slow) log-linear permutation count.
 - Run pytest (with numpy/scipy) in CI; score preregistered predictions with a page-level
   permutation test.
 
