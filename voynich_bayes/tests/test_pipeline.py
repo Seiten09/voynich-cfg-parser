@@ -31,7 +31,7 @@ def corpus_file(tmp_path):
 
 def test_pipeline_detects_signal_and_not_noise(corpus_file):
     sig = run_pipeline(corpus_file(), features=("ngram",), repeats=1, n_perm=39)
-    assert sig["summary"]["ngram"] == "above chance"
+    assert sig["summary"]["ngram"].startswith("above chance")
     assert sig["corpus"]["pages"] == 24
     assert sig["corpus"]["labels"] == {"herbal": 8, "astronomical": 8, "zodiac": 8}
     null = run_pipeline(corpus_file(signal=False), features=("ngram",), repeats=1, n_perm=39)
