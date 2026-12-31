@@ -95,3 +95,16 @@ representative or held-out corpus.
 
 ![Voynich Six-Slot CFG Word Anatomy](Voynich/slot_anatomy.svg)
 
+## Held-out evaluation pipeline (`voynich_bayes`)
+
+```bash
+pip install -r requirements-bayes.txt
+python -m voynich_bayes.pipeline path/to/transcription.ivtff --out report.json
+python -m pytest voynich_bayes tests
+```
+
+Loads an IVTFF EVA transcription and tests whether page text predicts illustration type on
+unseen pages (leaf-grouped cross-validation, leaf-permutation p-values, Currier-language
+strata, scribe/quire controls). The report states its own limit: a result shows that text and
+illustration covary, not what any word means. This is evidence for or against a topic signal
+and is not a decipherment.

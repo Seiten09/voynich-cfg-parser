@@ -5,6 +5,13 @@ Run `python -m unittest discover` from the repository root. Randomized controls
 use local seeded generators, defaulting to 42; record the seed and inputs for
 reproducible experiments. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Unreleased
+
+- Add `python -m voynich_bayes.pipeline`, an end-to-end held-out evaluation of an IVTFF
+  transcription with a JSON report.
+- Run pytest (with numpy/scipy) in CI; score preregistered predictions with a page-level
+  permutation test.
+
 ## v4.4.0 - 2026-12-31
 
 - Organize the Bayesian held-out evaluation code as the `voynich_bayes` package
