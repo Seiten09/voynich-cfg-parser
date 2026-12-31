@@ -7,15 +7,18 @@ transcriptions without permission.
 
 ## Development and tests
 
-The tools use the Python standard library. From the repository root, run:
+The parser tools use the Python standard library. The Bayesian analysis tests
+also require pytest, NumPy, and SciPy. From the repository root, run:
 
 ```sh
+python -m pip install pytest==8.4.2 numpy==2.2.6 scipy==1.15.3
 python -m unittest discover
+python -m pytest voynich_bayes/tests
 ```
 
-The suite currently contains 90 tests. CI runs it on Linux, macOS, and Windows
-with Python 3.10, 3.11, and 3.12. Add focused regression tests for behavior
-changes, including invalid input and reproducibility where applicable.
+CI runs the suites on Linux and Windows with Python 3.10, 3.11, and 3.12.
+Add focused regression tests for behavior changes, including invalid input and
+reproducibility where applicable.
 
 ## Reproducibility and scientific claims
 
