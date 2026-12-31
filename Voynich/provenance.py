@@ -25,7 +25,7 @@ def create_manifest(program_path, input_kind, input_hash, input_name, transcribe
     # no build timestamp was supplied, not the actual time of execution.
     epoch = int(os.environ.get("SOURCE_DATE_EPOCH", "0"))
     manifest.update({
-        "software_version": "4.4.0",
+        "software_version": "4.4.1",
         "timestamp_utc": datetime.fromtimestamp(epoch, timezone.utc).isoformat().replace("+00:00", "Z"),
         "python_version": platform.python_version(),
         "platform": platform.platform(),
